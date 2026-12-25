@@ -7,10 +7,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/user-attachments/assets/00cb2faf-cd46-447b-a754-8b2aa7c6685b">
-    <img src="https://github.com/user-attachments/assets/ef156bb3-c49f-48b1-8d48-41ac17aada87" alt="Steam PiP" width="620">
-  </picture>
+  <img src="https://github.com/user-attachments/assets/1707cb30-8a93-4f62-bce0-34693c152bd4" alt="Steam PiP" width="620">
 </p>
 
 <p align="center">
