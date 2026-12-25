@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "notes": "Single source of truth for video services, read by the interface (src/services.ts) and the backend (backend/services.py). identity: 'mobile' = Android Chrome profile with touch, 'steam' = Steam's own browser on a screen of a common size (backend/identity.py). layoutWidth: the width the page is laid out at stays within min/max (the page is drawn wider or narrower and scaled to the window), so a site that changes design with width keeps the one the service is for.",
+  "services": [
+    {
+      "id": "youtube", "family": "youtube", "variant": "web", "label": "YouTube",
+      "home": "https://www.youtube.com", "hosts": ["www.youtube.com", "youtube.com", "youtu.be"],
+      "identity": "steam", "counterpart": "youtube_mobile", "defaults": { "size": 60, "zoom": 70 }
+    },
+    {
+      "id": "twitch_web", "family": "twitch", "variant": "web", "label": "Twitch",
+      "home": "https://www.twitch.tv", "hosts": ["www.twitch.tv", "twitch.tv"],
+      "identity": "steam", "counterpart": "twitch_mobile", "defaults": { "size": 60, "zoom": 65 }
+    },
+    {
+      "id": "kick_web", "family": "kick", "variant": "web", "label": "Kick",
+      "home": "https://kick.com", "hosts": ["kick.com", "www.kick.com"],
+      "identity": "steam", "counterpart": "kick_mobile", "defaults": { "size": 60, "zoom": 100 },
+      "layoutWidth": { "min": 1024 }
+    },
+    {
+      "id": "google", "family": "google", "variant": "web", "label": "Google",
+      "home": "https://www.google.com", "hosts": ["www.google.com", "google.com"],
+      "identity": "steam", "counterpart": null, "defaults": { "size": 60, "zoom": 100 }
+    },
+    {
+      "id": "youtube_mobile", "family": "youtube", "variant": "mobile", "label": "YouTube",
+      "home": "https://m.youtube.com", "hosts": ["m.youtube.com"],
+      "identity": "mobile", "counterpart": "youtube", "defaults": { "size": 60, "zoom": 100 }
+    },
+    {
+      "id": "twitch_mobile", "family": "twitch", "variant": "mobile", "label": "Twitch",
+      "home": "https://m.twitch.tv", "hosts": ["m.twitch.tv"],
+      "identity": "mobile", "counterpart": "twitch_web", "defaults": { "size": 60, "zoom": 100 }
+    },
+    {
+      "id": "kick_mobile", "family": "kick", "variant": "mobile", "label": "Kick",
+      "home": "https://kick.com", "hosts": ["kick.com", "www.kick.com"],
+      "identity": "mobile", "counterpart": "kick_web", "defaults": { "size": 60, "zoom": 100 },
+      "layoutWidth": { "max": 639 }
+    }
+  ]
+}

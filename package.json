@@ -1,0 +1,30 @@
+{
+  "name": "steam-pip",
+  "version": "1.0.0",
+  "description": "Floating picture-in-picture video and music players for Steam Gaming Mode (Decky Loader plugin)",
+  "type": "module",
+  "private": true,
+  "author": "Zaska",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "rollup -c",
+    "typecheck": "tsc --noEmit",
+    "test:js": "node --test \"tests/**/*.test.ts\"",
+    "test:py": "if [ -x .venv/bin/python ]; then PY=.venv/bin/python; else PY=python3; fi; $PY -m unittest discover -s tests -p \"*_test.py\" -t .",
+    "test": "npm run typecheck && npm run test:js && npm run test:py"
+  },
+  "dependencies": {
+    "@decky/api": "1.2.0"
+  },
+  "devDependencies": {
+    "@decky/rollup": "1.0.2",
+    "@decky/ui": "5.0.4",
+    "@types/node": "^22.0.0",
+    "@types/react": "18.3.33",
+    "rollup": "^4.18.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

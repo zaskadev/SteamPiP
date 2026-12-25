@@ -1,0 +1,11 @@
+{
+  "name": "Steam PiP",
+  "author": "Zaska",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["video", "pip", "youtube", "twitch", "kick", "music"],
+    "description": "Floating picture-in-picture video and music while you play.",
+    "image": ""
+  }
+}
