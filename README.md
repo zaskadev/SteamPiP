@@ -147,8 +147,8 @@ Select a question to see the answer.
 </details>
 
 <details>
-<summary><b>What about my accounts and passwords?</b></summary>
-<blockquote>You sign in on each service's own page. Steam PiP has no server of its own, and your sessions are stored on your device.</blockquote>
+<summary><b>Is it safe to sign in and enter my passwords?</b></summary>
+<blockquote>Yes. You sign in on each service's own page, inside Steam's browser, just like on any other website. Steam PiP never saves your passwords or sends them to anyone, and your sessions stay on your device.</blockquote>
 </details>
 
 <details>

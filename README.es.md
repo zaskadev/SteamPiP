@@ -147,8 +147,8 @@ Pulsa una pregunta para ver la respuesta.
 </details>
 
 <details>
-<summary><b>¿Qué pasa con mis cuentas y contraseñas?</b></summary>
-<blockquote>Inicias sesión en la página de cada servicio. Steam PiP no tiene ningún servidor propio y tus sesiones se guardan en tu equipo.</blockquote>
+<summary><b>¿Es seguro iniciar sesión y poner mis contraseñas?</b></summary>
+<blockquote>Sí. Inicias sesión en la página de cada servicio, dentro del navegador de Steam, igual que en cualquier web. Steam PiP nunca guarda tus contraseñas ni se las envía a nadie, y tus sesiones se quedan en tu dispositivo.</blockquote>
 </details>
 
 <details>
