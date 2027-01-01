@@ -174,7 +174,7 @@ Si ya tienes Decky Loader, empieza en el paso 2.
   </tr>
   <tr>
     <td align="center" width="70"><h2>2</h2></td>
-    <td><b>Descarga el instalador</b><br>Baja <a href="https://github.com/zaskadev/SteamPiP/releases/latest/download/Install-Steam-PiP.desktop"><code>Install-Steam-PiP.desktop</code></a>. Se guarda en Descargas.</td>
+    <td><b>Descarga el instalador</b><br>Baja <a href="https://github.com/zaskadev/SteamPiP/releases/latest/download/Install-Steam-PiP.desktop"><code>Install-Steam-PiP.desktop</code></a>. Se guarda en Descargas.<br><br>⚠️ <b>¿Usas Firefox?</b> Firefox le cambia el nombre al archivo al guardarlo, y se abre como una imagen. Es cosa de Firefox, no de Steam PiP. Para arreglarlo, cámbiale el nombre y <b>borra <code>.download</code></b> del final, para que se llame <code>Install-Steam-PiP.desktop</code>.</td>
   </tr>
   <tr>
     <td align="center" width="70"><h2>3</h2></td>
