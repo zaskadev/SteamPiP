@@ -1,8 +1,10 @@
 """What a page is told about the browser and device showing it.
 
-Two identities, set before the page starts loading:
+Three identities, set before the page starts loading:
 - 'mobile': an Android phone (Chrome, touch), so sites serve their phone
   version. The name, its Client Hints and touch tell the same story.
+- 'tv': a games console's TV browser (Cobalt), so youtube.com/tv serves its
+  TV interface. Two names (see TV_NETWORK and TV_PAGE).
 - 'steam' (everything else): Steam's own browser as it is, on a screen of a
   common size (SCREEN).
 
@@ -46,6 +48,31 @@ MOBILE = {
 
 
 
+# YouTube lets Cobalt 25 into its TV interface and plays on with it; 26 and later
+# stop the video after ~45 s. But a player that believes it is Cobalt 20 or later
+# asks for many videos with Widevine, which Steam's browser lacks ("This video
+# format is not supported"). So the network says 25 and the page itself 19.
+TV_METADATA = {
+    "brands": [{"brand": "Cobalt", "version": "25"}],
+    "fullVersionList": [{"brand": "Cobalt", "version": "25.lts.40"}],
+    "fullVersion": "25.lts.40", "platform": "Starboard", "platformVersion": "",
+    "architecture": "x86", "model": "", "mobile": False, "bitness": "64", "wow64": False,
+}
+TV_NETWORK = {
+    "userAgent": "Mozilla/5.0 (PS4; Leanback Shell) Cobalt/25.lts.40.1035033; compatible;",
+    "userAgentMetadata": TV_METADATA,
+}
+TV_PAGE = {
+    "userAgent": "Mozilla/5.0 (PS4; Leanback Shell) Cobalt/19.lts.4.196747-gold; compatible;",
+    "userAgentMetadata": TV_METADATA,
+}
+TV_HINTS = [
+    ("sec-ch-ua", '"Cobalt";v="25"'),
+    ("sec-ch-ua-mobile", "?0"),
+    ("sec-ch-ua-platform", '"Starboard"'),
+]
+
+
 SCREEN = {"screenWidth": 1280, "screenHeight": 800}  # the Steam Deck's screen
 
 
@@ -76,6 +103,13 @@ def cdp_commands(identity):
             ("Emulation.setUserAgentOverride", MOBILE),
             ("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5}),
         ]
+    if identity == "tv":
+        return [
+            ("Network.setUserAgentOverride", TV_NETWORK),
+            ("Emulation.setUserAgentOverride", TV_PAGE),
+            ("Emulation.setTouchEmulationEnabled", {"enabled": False}),
+            ("Emulation.setDeviceMetricsOverride", device_metrics(identity)),
+        ]
     steam = {"userAgent": ""}
     return [
         ("Network.setUserAgentOverride", steam),
@@ -95,4 +129,12 @@ def network_user_agent(identity):
     """
     if identity == "mobile":
         return MOBILE["userAgent"]
+    if identity == "tv":
+        return TV_NETWORK["userAgent"]
     return None
+
+
+def network_headers(identity):
+    """More headers for every request: the TV's Client Hints, which Steam's
+    browser otherwise sends as its own Chrome 126."""
+    return TV_HINTS if identity == "tv" else []

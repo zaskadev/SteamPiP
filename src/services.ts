@@ -1,12 +1,16 @@
 // The one place that knows what each video service is. Everything else asks
 // here instead of guessing from pieces of a URL.
+import type { SiteId } from "./sites.ts";
 import catalog from "../shared/services.json" with { type: "json" };
 
 export type ServiceId =
   | "youtube" | "twitch_web" | "kick_web" | "google"
-  | "youtube_mobile" | "twitch_mobile" | "kick_mobile";
-export type Variant = "web" | "mobile";
-export type Identity = "mobile" | "steam";
+  | "youtube_mobile" | "twitch_mobile" | "kick_mobile"
+  | "youtube_tv" | "twitch_tv";
+/** The panel's tabs. The TV versions are made for the gamepad (arrows, OK, back). */
+export type Variant = "web" | "mobile" | "tv";
+export const VARIANTS: readonly Variant[] = ["web", "mobile", "tv"];
+export type Identity = "mobile" | "tv" | "steam";
 
 export interface Service {
   id: ServiceId;
@@ -20,11 +24,17 @@ export interface Service {
   defaults: { size: number; zoom: number };
   /** Limits for the width the page is laid out at (see shared/services.json). */
   layoutWidth?: { min?: number; max?: number };
+  /** A TV version: the key each gamepad action is sent as (see shared/services.json). */
+  tvKeys?: Partial<Record<TvAction, number | [number, number]>>;
 }
 
-/** A user-typed address. Not a catalog service: it has no counterpart. */
+/** What the gamepad can ask a TV version for. */
+export type TvAction = "up" | "down" | "left" | "right" | "enter" | "back" | "home" | "search" | "prev" | "next" | "rewind" | "forward" | "playpause";
+
+/** A user-typed address. Not a catalog service: it has no counterpart.
+ * The addresses the user saves in the panel are in src/sites.ts. */
 export const CUSTOM = "custom";
-export type AnyServiceId = ServiceId | typeof CUSTOM;
+export type AnyServiceId = ServiceId | typeof CUSTOM | SiteId;
 
 export const SERVICES: readonly Service[] = catalog.services as Service[];
 const byId = new Map<string, Service>(SERVICES.map((service) => [service.id, service]));
@@ -62,7 +72,8 @@ export function serviceForUrl(url: string, preferred?: string): Service | undefi
 /** The same family in the requested variant (itself when already there). */
 export function variantOf(service: Service, variant: Variant): Service | undefined {
   if (service.variant === variant) return service;
-  return getService(service.counterpart);
+  const other = getService(service.counterpart);
+  return other?.variant === variant ? other : undefined;
 }
 
 /**
@@ -86,6 +97,12 @@ export function moveUrl(url: string, from: Service, to: Service): string {
 }
 
 /** Default window settings for a service (or a custom address). */
+/** TV versions fit their whole TV screen into the window by themselves: a zoom
+ *  would only shrink it or cut it, so they always show at 100 %. */
+export function fixedZoom(id: string | null | undefined): boolean {
+  return getService(id)?.variant === "tv";
+}
+
 export function defaultsFor(id: string): { size: number; zoom: number } {
   return getService(id)?.defaults ?? { size: 60, zoom: 100 };
 }

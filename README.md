@@ -20,17 +20,26 @@
 <h3 align="center">Watch videos and listen to music while you play</h3>
 
 <p align="center">
-  Steam PiP is a plugin for <b>SteamOS</b>, <b>CachyOS</b> and <b>Bazzite</b>.<br>
+  Steam PiP is for <b>SteamOS</b>, <b>CachyOS</b> and <b>Bazzite</b>.<br>
   It puts a <b>video window on top of your game</b> and <b>your music in the quick access menu</b>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/zaskadev/SteamPiP/releases/latest"><img src="https://github.com/user-attachments/assets/cfadd686-1be2-42d8-8fb9-6e004a6ec3a5" alt="Download Steam PiP" height="52"></a>
+  <a href="https://github.com/zaskadev/SteamPiP/releases/latest/download/SteamPiP.zip"><img src="https://github.com/user-attachments/assets/dceb797a-66e0-41d7-bcaa-e2ab8fc5b19b" alt="Download, with Decky Loader" height="56"></a>
   &nbsp;
-  <a href="#installation"><img src="https://github.com/user-attachments/assets/b134824c-d8ea-4fd4-8ce3-79a36d102a90" alt="How to install" height="52"></a>
+  <a href="https://github.com/zaskadev/SteamPiP/releases/latest/download/Install-Steam-PiP.desktop"><img src="https://github.com/user-attachments/assets/d561c861-2f07-4786-93b5-119a7347ebaa" alt="Download, without Decky" height="56"></a>
 </p>
 
-<div align="center"><video src="https://github.com/user-attachments/assets/23e81506-e36b-490d-bb58-fe947f98bf66" controls></video></div>
+<p align="center">
+  <a href="#installation"><img src="https://github.com/user-attachments/assets/b134824c-d8ea-4fd4-8ce3-79a36d102a90" alt="How to install" height="44"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><b>Video and music while you play</b><br><video src="https://github.com/user-attachments/assets/23e81506-e36b-490d-bb58-fe947f98bf66" controls></video></td>
+    <td width="50%" align="center"><b>Controller, YouTube TV and more</b><br><video src="https://github.com/user-attachments/assets/8c79042d-d539-489b-a1b6-1244a92646be" controls></video></td>
+  </tr>
+</table>
 
 <a name="features"></a>
 <h3><img src="https://github.com/user-attachments/assets/15976f85-9a36-4bea-aae1-3a473822a3c1" alt="What you can do" width="100%"></h3>
@@ -58,9 +67,29 @@
       </ul>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3><img src="https://github.com/user-attachments/assets/c38ea56b-785d-420a-affe-25d238e8f2bf" alt="" width="24" align="top"> With your controller</h3>
+      <p>Use the window without touching the screen.</p>
+      <ul>
+        <li><b>Open</b> YouTube TV and Twitch TV, like on a television.</li>
+        <li><b>Browse</b> any other website with the buttons (beta).</li>
+        <li><b>Point</b> with the right stick, which works as a mouse.</li>
+        <li><b>See</b> on screen what each button does.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3><img src="https://github.com/user-attachments/assets/8aeb38cf-5170-41a0-a9b2-358f40b1ad18" alt="" width="24" align="top"> Make it yours</h3>
+      <p>Steam PiP remembers how you left each service.</p>
+      <ul>
+        <li><b>Save</b> your own websites, with their name, color and logo.</li>
+        <li><b>Arrange</b> the panel's buttons and hide the ones you don't use.</li>
+        <li><b>Block</b> ads in the window (experimental).</li>
+        <li><b>Choose</b> dark mode, the window's shadow and the language: English, Spanish, German, French or Brazilian Portuguese.</li>
+      </ul>
+    </td>
+  </tr>
 </table>
-
-**And make it yours:** choose which services appear, dark mode, the window's shadow and the language (English, Spanish, German, French or Brazilian Portuguese; by default, your console's). The plugin remembers the position and size you left for each service.
 
 <br>
 
@@ -71,11 +100,12 @@
 |:--|:--|:--|
 | <img src="https://github.com/user-attachments/assets/ec627d34-75ed-4f10-8e90-e31c19f07090" alt="Video" width="20"> | **YouTube** | Nothing else |
 | <img src="https://github.com/user-attachments/assets/ec627d34-75ed-4f10-8e90-e31c19f07090" alt="Video" width="20"> | **Twitch** | Nothing else |
+| <img src="https://github.com/user-attachments/assets/ec627d34-75ed-4f10-8e90-e31c19f07090" alt="Video" width="20"> | **YouTube TV and Twitch TV** | A controller, or your finger |
 | <img src="https://github.com/user-attachments/assets/ec627d34-75ed-4f10-8e90-e31c19f07090" alt="Video" width="20"> | **Kick** | Nothing else |
 | <img src="https://github.com/user-attachments/assets/ec627d34-75ed-4f10-8e90-e31c19f07090" alt="Video" width="20"> | **Any other website** | Typing its address |
-| <img src="https://github.com/user-attachments/assets/c572208b-925f-467c-823a-941a7d9a9879" alt="Music" width="20"> | **Spotify** | A **Premium** account |
+| <img src="https://github.com/user-attachments/assets/c572208b-925f-467c-823a-941a7d9a9879" alt="Music" width="20"> | **Spotify** | An account, **free or Premium**, and Google Chrome. If you don't have Chrome, you can install it from Steam PiP |
 | <img src="https://github.com/user-attachments/assets/c572208b-925f-467c-823a-941a7d9a9879" alt="Music" width="20"> | **YouTube Music** | A Google account to see your library |
-| <img src="https://github.com/user-attachments/assets/c572208b-925f-467c-823a-941a7d9a9879" alt="Music" width="20"> | **Apple Music** | An active subscription and Google Chrome. If you don't have it, you can install it from the plugin itself |
+| <img src="https://github.com/user-attachments/assets/c572208b-925f-467c-823a-941a7d9a9879" alt="Music" width="20"> | **Apple Music** | An active subscription and Google Chrome. If you don't have Chrome, you can install it from Steam PiP |
 
 <br>
 
@@ -84,7 +114,7 @@
 
 Steam PiP adapts websites like YouTube and Twitch so they look right and are easy to use in a small window. Music also depends on each service.
 
-**If one of these websites changes, some plugin features may stop working.** If that happens, let me know: I'll look into it and do my best to fix it in a new version.
+**If one of these websites changes, some features may stop working.** If that happens, let me know: I'll look into it and do my best to fix it in a new version.
 
 <p align="center">
   <a href="https://github.com/zaskadev/SteamPiP/issues/new"><img src="https://github.com/user-attachments/assets/0f68a4f8-92b3-4a18-9148-3d17fb5e2d7e" alt="Report a problem" height="52"></a>
@@ -98,7 +128,7 @@ Steam PiP adapts websites like YouTube and Twitch so they look right and are eas
 <h3><img src="https://github.com/user-attachments/assets/b166a025-9ba0-40ca-b90b-8f00f42b4ba9" alt="What you need" width="100%"></h3>
 
 - **SteamOS, CachyOS or Bazzite.** It works in Gaming Mode and in Big Picture mode.
-- **[Decky Loader](https://decky.xyz)**, the program that lets you add plugins to Steam.
+- **[Decky Loader](https://decky.xyz)** only if you choose that version. The other one is for SteamOS and doesn't need it. Use one of them, not both at once.
 - **An internet connection.**
 
 <br>
@@ -106,7 +136,11 @@ Steam PiP adapts websites like YouTube and Twitch so they look right and are eas
 <a name="installation"></a>
 <h3><img src="https://github.com/user-attachments/assets/184398a2-4838-4521-96b3-6565b3efd2d4" alt="Step-by-step installation" width="100%"></h3>
 
-No programming knowledge needed. If you already have Decky Loader, start at step 2.
+No programming knowledge needed. **Choose one of the two.** They do the same.
+
+### With Decky Loader
+
+If you already have Decky Loader, start at step 2.
 
 <table>
   <tr>
@@ -131,8 +165,32 @@ No programming knowledge needed. If you already have Decky Loader, start at step
   </tr>
 </table>
 
+### Without Decky
+
+<table>
+  <tr>
+    <td align="center" width="70"><h2>1</h2></td>
+    <td><b>Go to Desktop Mode</b><br>Press the Steam button, open <b>Power</b> and choose <b>Switch to Desktop</b>.</td>
+  </tr>
+  <tr>
+    <td align="center" width="70"><h2>2</h2></td>
+    <td><b>Download the installer</b><br>Get <a href="https://github.com/zaskadev/SteamPiP/releases/latest/download/Install-Steam-PiP.desktop"><code>Install-Steam-PiP.desktop</code></a>. It is saved in Downloads.</td>
+  </tr>
+  <tr>
+    <td align="center" width="70"><h2>3</h2></td>
+    <td><b>Install it</b><br>Double-click it. If the system asks, press <b>Launch</b> and <b>Continue</b>. Then, <b>Install</b>. It doesn't ask for a password.</td>
+  </tr>
+  <tr>
+    <td align="center" width="70"><h2>4</h2></td>
+    <td><b>All set!</b><br>Press <b>Return to Gaming Mode</b>, open the quick access menu (<kbd>···</kbd>) and choose the Steam PiP icon.</td>
+  </tr>
+</table>
+
+> [!NOTE]
+> This version turns on a Steam permission, the same one Decky uses, to be able to show the panel. Uninstalling Steam PiP turns it off, unless Decky uses it.
+
 > [!TIP]
-> When a new version is out, you'll see a blue dot in the plugin. Install it from **Settings → Updates**, without going back to GitHub for the file or repeating the installation.
+> When a new version is out, you'll see a blue dot in the panel. Install it from **Settings → Updates**, without going back to GitHub for the file or repeating the installation.
 
 <br>
 
@@ -143,7 +201,12 @@ Select a question to see the answer.
 
 <details>
 <summary><b>Does it work with free Spotify?</b></summary>
-<blockquote>No. You need Spotify Premium to listen to music from the plugin.</blockquote>
+<blockquote>Yes. You don't need Premium. With a free account, Spotify may play ads or set limits.</blockquote>
+</details>
+
+<details>
+<summary><b>Can I watch Netflix, Disney+ or Prime Video?</b></summary>
+<blockquote>No. These platforms protect their videos, and they don't play in Steam's browser, which is what the window uses.</blockquote>
 </details>
 
 <details>
@@ -153,7 +216,7 @@ Select a question to see the answer.
 
 <details>
 <summary><b>Something used to work and has stopped. Why?</b></summary>
-<blockquote>YouTube, Spotify and the others change their pages without notice, and that can break a feature. Check whether there is a new version of the plugin. If there isn't, let me know as explained below.</blockquote>
+<blockquote>YouTube, Spotify and the others change their pages without notice, and that can break a feature. Check whether there is a new version of Steam PiP. If there isn't, let me know as explained below.</blockquote>
 </details>
 
 <br>
@@ -171,7 +234,7 @@ Is something not working, or do you have an idea? **[Tell me here](https://githu
 <a name="contribute"></a>
 <h3><img src="https://github.com/user-attachments/assets/c8036280-667f-40b4-bd11-834774ecbf61" alt="Want to help?" width="100%"></h3>
 
-Steam PiP is created and maintained by **Zaska** for the community. If you have an improvement, **[suggest it here](https://github.com/zaskadev/SteamPiP/issues)** before making your own version: we'll look at it together and, if it fits, it will be added to the plugin with your name as a contributor.
+Steam PiP is created and maintained by **Zaska** for the community. If you have an improvement, **[suggest it here](https://github.com/zaskadev/SteamPiP/issues)** before making your own version: we'll look at it together and, if it fits, it will be added to Steam PiP with your name as a contributor.
 
 <br>
 
@@ -179,7 +242,7 @@ Steam PiP is created and maintained by **Zaska** for the community. If you have 
 <summary>Credits</summary>
 <br>
 
-Steam PiP is possible thanks to [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader), [go-librespot](https://github.com/devgianlu/go-librespot), [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [QuickJS-ng](https://github.com/quickjs-ng/quickjs). Some of the plugin's icons come from [Font Awesome Free](https://fontawesome.com), [Material Design Icons](https://github.com/google/material-design-icons), [Simple Icons](https://simpleicons.org) and [Feather](https://feathericons.com). The licenses are in [NOTICE.md](NOTICE.md).
+Steam PiP is possible thanks to [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader), [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [QuickJS-ng](https://github.com/quickjs-ng/quickjs). Some of its icons come from [Font Awesome Free](https://fontawesome.com), [Material Design Icons](https://github.com/google/material-design-icons), [Simple Icons](https://simpleicons.org) and [Feather](https://feathericons.com). The licenses are in [NOTICE.md](NOTICE.md).
 
 </details>
 

@@ -1,0 +1,9 @@
+node_modules
+dist/
+out/
+__pycache__/
+*.pyc
+.DS_Store
+# Working pictures: they stay on this computer
+capturas/
+propuestas-instalador/

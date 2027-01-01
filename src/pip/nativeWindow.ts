@@ -14,11 +14,16 @@ export class PipWindow {
   private applied: Bounds | null = null;
   private target: Bounds | null = null;
   private shown: boolean | null = null;
+  private wanted = false;
+  private aside = false;
   private frame: number | null = null;
   private listeners = new Set<(bounds: Bounds) => void>();
   private disposed = false;
 
-  constructor(private browser: SteamBrowser, private host: Window) {}
+  private browser: SteamBrowser;
+  private host: Window;
+
+  constructor(browser: SteamBrowser, host: Window) { this.browser = browser; this.host = host; }
 
   /** Bounds currently on screen (or being animated to). */
   get bounds(): Bounds | null { return this.target; }
@@ -36,6 +41,12 @@ export class PipWindow {
     this.stop();
     this.apply({ ...bounds, x: this.host.innerWidth + bounds.width + 64, y: 0 }, false);
     this.show(true);
+  }
+
+  /** Off the screen, already in its next size, while a picture of it takes its place. */
+  leave(bounds: Bounds): void {
+    this.target = null;
+    this.stage(bounds);
   }
 
   place(bounds: Bounds, motion: Motion = { kind: "instant" }): void {
@@ -73,6 +84,12 @@ export class PipWindow {
 
   hide(): void { this.stop(); this.show(false); }
 
+  /** Out of sight while a dialog is open, whatever is asked meanwhile. */
+  stepAside(aside: boolean): void {
+    this.aside = aside;
+    if (!this.disposed && this.target) this.show(this.wanted);
+  }
+
   dispose(): void {
     this.stop();
     this.disposed = true;
@@ -104,7 +121,10 @@ export class PipWindow {
     if (announce) this.listeners.forEach((listener) => listener(bounds));
   }
 
-  private show(visible: boolean): void {
+  private show(wanted: boolean): void {
+    this.wanted = wanted;
+    // Staged off screen (no place yet) it covers nothing, and has to stay shown.
+    const visible = wanted && !(this.aside && this.target);
     if (this.shown === visible) return;
     this.browser.SetVisible(visible);
     this.shown = visible;

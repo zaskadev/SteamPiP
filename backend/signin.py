@@ -15,12 +15,13 @@ SIGNED_IN = "account_signed_in"
 SIGN_IN_SECONDS = 900
 BINDING = "__steamPipSignIn"
 
-# How each video account shows that it is signed in: the cookie of its session,
+# How each account shows that it is signed in: the cookie of its session,
 # on the pages where the service leaves whoever has just signed in.
 ACCOUNTS = {
     "youtube": {"hosts": ("www.youtube.com", "m.youtube.com"), "domain": "youtube.com", "cookie": "SAPISID"},
     "google": {"hosts": ("myaccount.google.com", "www.google.com"), "domain": "google.com", "cookie": "SAPISID"},
     "twitch": {"hosts": ("www.twitch.tv", "m.twitch.tv"), "domain": "twitch.tv", "cookie": "auth-token", "stays": True},
+    "spotify": {"hosts": ("open.spotify.com",), "domain": "spotify.com", "cookie": "sp_dc"},
     "kick": {"hosts": ("kick.com", "www.kick.com"), "domain": "kick.com", "cookie": "session_token", "stays": True},
 }
 FORMS = ("/login", "/signup")
@@ -99,7 +100,7 @@ def cookie_script(domain: str, cookie: str) -> str:
 
 
 class AccountSignIn:
-    """The video accounts (see ACCOUNTS): their session is Steam's browser's own."""
+    """The accounts of ACCOUNTS: their session is Steam's browser's own."""
 
     def __init__(self, logger=None, emit=None):
         self.logger = logger

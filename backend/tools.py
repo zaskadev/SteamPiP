@@ -1,10 +1,9 @@
 # Steam PiP. SPDX-License-Identifier: GPL-3.0-only
 """Helper programs downloaded from their official GitHub releases.
 
-yt-dlp (gets the audio address of a YouTube song), QuickJS (a small JavaScript
-engine yt-dlp needs only when YouTube asks it to solve a challenge) and
-go-librespot (plays Spotify) are not shipped with the plugin: they are
-downloaded the first time they are needed, checked against the SHA-256 GitHub
+yt-dlp (gets the audio address of a YouTube song) and QuickJS (a small JavaScript
+engine yt-dlp needs only when YouTube asks it to solve a challenge) are not
+shipped with the plugin: they are downloaded the first time they are needed, checked against the SHA-256 GitHub
 publishes for that file, and renewed at most once a week, after a song has
 already started.
 """
@@ -14,37 +13,34 @@ import asyncio
 import hashlib
 import json
 import os
-import io
 import re
 import ssl
-import tarfile
 import time
 
-SYSTEM_CERTIFICATES = "/etc/ssl/certs/ca-certificates.crt"
+# Where each system keeps the list of certificates it trusts. The first one is almost
+# everywhere, but Fedora may lose it when it is upgraded (bugzilla.redhat.com 2461749).
+CERTIFICATES = (
+    "/etc/ssl/certs/ca-certificates.crt",
+    "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",  # Fedora and Bazzite: the list itself
+    "/etc/pki/tls/certs/ca-bundle.crt",
+    "/etc/ssl/ca-bundle.pem",  # openSUSE
+    "/etc/ssl/cert.pem",
+)
 WEEK = 7 * 86400
 TOOLS = {
-    # name: (repository, asset, program inside the asset when it is a .tar.gz)
-    "yt-dlp": ("yt-dlp/yt-dlp", "yt-dlp", None),
-    "qjs": ("quickjs-ng/quickjs", "qjs-linux-x86_64", None),
-    "go-librespot": ("devgianlu/go-librespot", "go-librespot_linux_x86_64.tar.gz", "go-librespot"),
+    # name: (repository, asset)
+    "yt-dlp": ("yt-dlp/yt-dlp", "yt-dlp"),
+    "qjs": ("quickjs-ng/quickjs", "qjs-linux-x86_64"),
 }
-LARGEST = 64 * 1024 * 1024
 
 
-def unpack(data: bytes, member: str | None) -> bytes:
-    """The program itself: the download, or one file of a .tar.gz download."""
-    if member is None:
-        return data
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
-        for item in archive.getmembers():
-            if item.isfile() and item.name.lstrip("./") == member and 0 < item.size <= LARGEST:
-                return archive.extractfile(item).read()
-    raise ValueError(f"{member} is not in the download")
+def certificates(exists=os.path.exists) -> str | None:
+    return next((path for path in CERTIFICATES if exists(path)), None)
 
 
 def ssl_context() -> ssl.SSLContext:
     # Decky's bundled Python has no certificate store of its own: use the system's.
-    return ssl.create_default_context(cafile=SYSTEM_CERTIFICATES if os.path.exists(SYSTEM_CERTIFICATES) else None)
+    return ssl.create_default_context(cafile=certificates())
 
 
 def pick_asset(release: dict, repository: str, asset: str) -> dict:
@@ -86,7 +82,7 @@ class Tools:
     async def _download(self, name: str, known: str | None) -> str | None:
         """Installs the latest release unless it is ``known``; returns its version."""
         import aiohttp
-        repository, asset, member = TOOLS[name]
+        repository, asset = TOOLS[name]
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60),
                                          connector=aiohttp.TCPConnector(ssl=ssl_context())) as session:
             async with session.get(f"https://api.github.com/repos/{repository}/releases/latest",
@@ -102,7 +98,6 @@ class Tools:
                 data = await response.read()
         if hashlib.sha256(data).hexdigest() != found["hash"]:
             raise ValueError(f"{name}: SHA-256 does not match")
-        data = unpack(data, member)
         os.makedirs(self.folder, exist_ok=True)
         temporary = self.path(name) + ".tmp"
         with open(temporary, "wb") as file:

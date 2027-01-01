@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "notes": "Single source of truth for video services, read by the interface (src/services.ts) and the backend (backend/services.py). identity: 'mobile' = Android Chrome profile with touch, 'steam' = Steam's own browser on a screen of a common size (backend/identity.py). layoutWidth: the width the page is laid out at stays within min/max (the page is drawn wider or narrower and scaled to the window), so a site that changes design with width keeps the one the service is for.",
+  "notes": "Single source of truth for video services, read by the interface (src/services.ts) and the backend (backend/services.py). identity: 'mobile' = Android Chrome profile with touch, 'tv' = a console's TV browser (Cobalt), 'steam' = Steam's own browser on a screen of a common size (backend/identity.py). layoutWidth: the width the page is laid out at stays within min/max (the page is drawn wider or narrower and scaled to the window), so a site that changes design with width keeps the one the service is for. hosts: empty for YouTube TV, which shares www.youtube.com with the web version: it is only ever chosen by its id. tvKeys (TV versions): the key code each gamepad action is sent as (backend/gamepad.py); YouTube TV gets the codes of Cobalt's gamepad buttons, as on a console, and turns them into its own actions, except Y (32771), which on a computer means voice search: search is its S key (83); a pair is [when paused, when playing]. An action a version has not got is not offered.",
   "services": [
     {
       "id": "youtube", "family": "youtube", "variant": "web", "label": "YouTube",
@@ -38,6 +38,19 @@
       "home": "https://kick.com", "hosts": ["kick.com", "www.kick.com"],
       "identity": "mobile", "counterpart": "kick_web", "defaults": { "size": 60, "zoom": 100 },
       "layoutWidth": { "max": 639 }
+    },
+    {
+      "id": "youtube_tv", "family": "youtube", "variant": "tv", "label": "YouTube TV",
+      "home": "https://www.youtube.com/tv", "hosts": [],
+      "identity": "tv", "counterpart": "youtube", "defaults": { "size": 60, "zoom": 100 },
+      "tvKeys": { "up": 32780, "down": 32781, "left": 32782, "right": 32783, "enter": 32768, "back": 32769,
+                  "home": 32770, "search": 83, "prev": 32772, "next": 32773, "rewind": 32774, "forward": 32775 }
+    },
+    {
+      "id": "twitch_tv", "family": "twitch", "variant": "tv", "label": "Twitch TV",
+      "home": "https://lg.tv.twitch.tv/", "hosts": ["lg.tv.twitch.tv"],
+      "identity": "steam", "counterpart": "twitch_web", "defaults": { "size": 60, "zoom": 100 },
+      "tvKeys": { "up": 38, "down": 40, "left": 37, "right": 39, "enter": 13, "back": 27, "playpause": [415, 19] }
     }
   ]
 }

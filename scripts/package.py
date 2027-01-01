@@ -15,6 +15,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOLDER = "SteamPiP"
 FILES = ["plugin.json", "package.json", "main.py", "LICENSE", "NOTICE.md",
          "CHANGELOG.md", "licenses/LGPL-2.1.txt", "licenses/Apache-2.0.txt", "dist/index.js", "shared/services.json"]
+# The experimental ad blocker: Brave's engine for each processor, its lists and their licences.
+FILES += ["licenses/MPL-2.0.txt", "licenses/python-adblock-MIT.txt", "shared/easylist.txt",
+          "shared/brave/aarch64/adblock.abi3.so", "shared/brave/x86_64/adblock.abi3.so"]
+FILES += ["shared/filters/" + name for name in sorted(os.listdir(os.path.join(ROOT, "shared", "filters"))) if name.endswith((".txt", ".json"))]
 PACKAGES = ["backend"]
 
 

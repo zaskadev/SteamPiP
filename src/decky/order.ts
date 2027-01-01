@@ -1,8 +1,6 @@
 // Steam PiP's place among Decky's plugins, saved the way Decky's own
 // "reorder plugins" screen saves it.
-import manifest from "../../plugin.json" with { type: "json" };
-
-export const PLUGIN_NAME: string = manifest.name;
+import { PLUGIN_NAME } from "./name.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function moveFirstInDecky(): Promise<boolean> {

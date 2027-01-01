@@ -59,7 +59,7 @@ PAGE_SCRIPT = r"""
   // The account's name is only on the page itself, and appears late.
   async function profile() {
     const read = () => document.querySelector('.user__name, [class*="user__name"], [data-testid="user-display-name"], [data-testid="account-menu-trigger"] [class*="name"]')?.textContent?.trim();
-    const name = await new Promise((resolve) => {
+    return new Promise((resolve) => {
       const finish = (value) => { observer.disconnect(); clearTimeout(limit); resolve(value); };
       const look = () => { const value = read(); if (value) finish(value); };
       const observer = new MutationObserver(look);
@@ -67,7 +67,6 @@ PAGE_SCRIPT = r"""
       observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
       look();
     });
-    return { name, avatar: document.querySelector('[data-testid="account-menu-trigger"] img')?.src || '' };
   }
 
   async function account() {

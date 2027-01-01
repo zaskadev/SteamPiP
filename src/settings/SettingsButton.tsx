@@ -4,7 +4,9 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 export function SettingsButton({ onPress, className = "", style, children, focusId, role = "button", disabled = false, ...rest }: {
   onPress: () => void; className?: string; style?: CSSProperties; children?: ReactNode; focusId?: string; role?: string; disabled?: boolean;
-  "aria-label"?: string; "aria-checked"?: boolean; "aria-expanded"?: boolean; "aria-selected"?: boolean;
+  "aria-label"?: string; "aria-checked"?: boolean; "aria-expanded"?: boolean; "aria-selected"?: boolean; "aria-pressed"?: boolean;
+  /** What Steam writes beside the A button at the bottom of the screen. */
+  onOKActionDescription?: string;
   /** Steam's navigation hooks (onMoveUp…): true keeps the focus where it is. */
   [hook: `onMove${string}`]: (() => boolean) | undefined;
   [data: `data-${string}`]: string | undefined;

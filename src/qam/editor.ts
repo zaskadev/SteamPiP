@@ -1,7 +1,7 @@
 // The rail as it is now, read once when the position editor opens. Editing
 // moves a copy of it (livePreview.ts), never Steam's own rail.
 import { quickAccessMenuClasses } from "@decky/ui";
-import { QAM_TAB_ID } from "./access.ts";
+import { QAM_TAB_ID } from "./tabId.ts";
 
 export interface RailItem { id: number }
 export interface PositionDraft {

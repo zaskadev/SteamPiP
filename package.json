@@ -1,6 +1,6 @@
 {
   "name": "steam-pip",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Floating picture-in-picture video and music players for Steam Gaming Mode (Decky Loader plugin)",
   "type": "module",
   "private": true,

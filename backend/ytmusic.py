@@ -315,7 +315,7 @@ class YouTubeMusic:
             country = FALLBACK_COUNTRY if self.country_refused else self.region.country
             payload = {"context": {"client": dict(CLIENT, hl=self.region.google, gl=country)}, **body}
             async with session.post(f"{API}/{endpoint}?alt=json&prettyPrint=false{query}", json=payload,
-                                    headers=self._headers()) as response:
+                                    headers=self._headers(), allow_redirects=False) as response:  # the session goes nowhere else
                 if response.status == 200:
                     return await response.json(content_type=None)
                 if response.status in (401, 403) and attempt == 0:
@@ -439,7 +439,9 @@ class YouTubeMusic:
         kept = self.streams.get(video)
         if kept and not fresh and time.time() < kept[1]:
             return {"url": kept[0]}
-        address = await self._ytdlp(video, False) or await self._ytdlp(video, True)
+        # Google refuses some of the quick way's addresses, and asking again the same way often gives another
+        # that it refuses too: the second time starts with the slower way, whose addresses it takes.
+        address = await self._ytdlp(video, fresh) or await self._ytdlp(video, not fresh)
         if not address:
             return {"error": "no audio"}
         expires = time.time() + 3600

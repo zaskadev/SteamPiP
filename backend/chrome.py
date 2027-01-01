@@ -1,5 +1,5 @@
 # Steam PiP. SPDX-License-Identifier: GPL-3.0-only
-"""Google Chrome, which only Apple Music needs: Apple protects its songs with
+"""Google Chrome, which Spotify and Apple Music need: they protect their songs with
 Widevine and Steam's own browser does not have it.
 
 ``Chrome`` installs and removes the Flatpak. ``HiddenChrome`` runs it without a

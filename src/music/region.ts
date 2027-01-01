@@ -1,6 +1,6 @@
 // Tells the plugin's backend which language the interface is shown in and which country
 // the console is in, so that the music services answer (and ask to sign in) accordingly.
-import { call } from "@decky/api";
+import { call } from "../api.ts";
 import type { Language } from "../i18n/index.ts";
 import { languageNow, onSteamLanguage } from "../i18n/useText.ts";
 import type { SettingsStore } from "../settings/store.ts";

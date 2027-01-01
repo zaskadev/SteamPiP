@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Uninstall Steam PiP
+Name[es]=Desinstalar Steam PiP
+Name[de]=Steam PiP deinstallieren
+Name[fr]=Désinstaller Steam PiP
+Name[pt]=Desinstalar Steam PiP
+Icon=@HOME@/.local/share/steam-pip/app/logo.png
+Exec=bash "@HOME@/.local/share/steam-pip/app/quitar.sh" --ask
+Terminal=false
+Categories=Utility;

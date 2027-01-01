@@ -2,11 +2,13 @@
 import { de } from "./de.ts";
 import { fr } from "./fr.ts";
 import { en, es, type MessageKey } from "./messages.ts";
+import { texts, type ExtraKey, type OwnKey } from "./own.ts";
 import { pt } from "./pt.ts";
 import type { LanguageChoice } from "../settings/schema.ts";
 
 const MESSAGES = { es, en, de, fr, pt } satisfies Record<string, Record<MessageKey, string>>;
 export type Language = keyof typeof MESSAGES;
+export type TextKey = MessageKey | OwnKey | ExtraKey;
 export const LANGUAGES = Object.keys(MESSAGES) as Language[];
 
 /** Steam names its languages in English ("german"); web pages use codes ("de-DE"). */
@@ -23,8 +25,8 @@ export function resolveLanguage(choice: LanguageChoice, steam: Language): Langua
   return choice === "auto" ? steam : choice;
 }
 
-export function translate(language: Language, key: MessageKey, values: Record<string, string | number> = {}): string {
-  const text = MESSAGES[language][key] ?? key;
+export function translate(language: Language, key: TextKey, values: Record<string, string | number> = {}): string {
+  const text = MESSAGES[language][key as MessageKey] ?? texts[language][key as OwnKey] ?? key;
   return text.replace(/\{(\w+)\}/g, (match, name) => (name in values ? String(values[name]) : match));
 }
 

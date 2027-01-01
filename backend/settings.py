@@ -1,4 +1,4 @@
-"""Interface settings saved as one JSON file in Decky's settings folder.
+"""Interface settings saved as one JSON file in the settings folder.
 
 The interface owns the meaning of each setting (src/settings/store.ts); this
 side only keeps the file safe: bounded size, private, written atomically.

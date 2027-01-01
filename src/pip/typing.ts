@@ -3,7 +3,7 @@
 // keyboard writes into a field of the PiP, its keys go to the page through the
 // backend, in order. Everything else stays with Steam. Active only while the
 // keyboard is on screen over an open PiP.
-import { call } from "@decky/api";
+import { call } from "../api.ts";
 import { keyboardManager } from "../steam/steam.ts";
 import { typedByPip } from "./keys.ts";
 

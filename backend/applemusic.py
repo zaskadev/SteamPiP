@@ -2,7 +2,7 @@
 """Apple Music through its own web player in a hidden Google Chrome.
 
 Chrome runs only while Apple Music is in use: it starts with the first search,
-list or song, and closes after five minutes without music. Signing in happens
+list or song, and closes with the player or after five minutes without music. Signing in happens
 once, in Steam's browser; that session is then copied to the hidden Chrome's
 own profile, on this machine.
 """
@@ -142,6 +142,8 @@ class AppleMusic:
         self.browser = browser or HiddenChrome(os.path.expanduser(PROFILE))
         self.region = Region()
         self.playing = False
+        self.orders = 0  # songs asked for and closings, to know which was the last
+        self.reading = 0  # lists and searches under way, which need Chrome too
         self.idle = None
         self.tasks: set = set()
         self.start_lock = asyncio.Lock()
@@ -208,6 +210,8 @@ class AppleMusic:
                 raise
             self._touch()
             self._log("info", f"Chrome started in {time.monotonic() - begun:.1f} s")
+            if cookies is None:
+                self._spawn(self._photo())
 
     async def release(self) -> None:
         """Closes Chrome and frees its memory."""
@@ -220,7 +224,7 @@ class AppleMusic:
                 await self.browser.stop()
                 self._log("info", "Chrome closed")
 
-    async def _rest(self) -> None:
+    async def rest(self) -> None:
         if not self.playing:
             await self.release()
 
@@ -230,7 +234,7 @@ class AppleMusic:
             self.idle.cancel()
             self.idle = None
         if not self.playing and self.browser.running:
-            self.idle = asyncio.get_running_loop().call_later(IDLE_SECONDS, lambda: self._spawn(self._rest()))
+            self.idle = asyncio.get_running_loop().call_later(IDLE_SECONDS, lambda: self._spawn(self.rest()))
 
     def quit(self) -> None:
         """For the plugin's unload: closes Chrome without waiting for it."""
@@ -287,9 +291,24 @@ class AppleMusic:
     async def _ask(self, action: str, *args, timeout: float = 60):
         if not self._account():
             raise NotSignedIn()
+        self.reading += 1
+        try:
+            await self._start()
+            self._touch()
+            return await self._page(action, *args, timeout=timeout)
+        finally:
+            self.reading -= 1
+
+    async def _sound(self, action: str, *args) -> dict:
+        if not self._account():
+            raise NotSignedIn()
+        self.orders += 1
+        mine = self.orders
         await self._start()
+        if mine != self.orders:
+            return {"ok": True}  # closed, or another song, while Chrome opened
         self._touch()
-        return await self._page(action, *args, timeout=timeout)
+        return await self._page(action, *args)
 
     # Signing in --------------------------------------------------------------------
 
@@ -351,8 +370,19 @@ class AppleMusic:
         known = {"store": account["store"], "languages": account.get("languages") or []}
         self._remember({**known, "name": "", "avatar": ""})
         self._log("info", f"signed in; store {account['store']}, subscription {account['subscribed']}")
-        profile = await self._page("profile")
-        self._remember({**known, **profile})
+        self._remember({**known, "name": await self._page("profile"), "avatar": ""})
+        await self._photo()
+
+    async def _photo(self) -> None:
+        """The photo of their Apple Music profile, if they made one. It is looked at each time Chrome opens."""
+        try:
+            profile = (await self._page("api", "/v1/me/social/profile")).get("data") or [{}]
+            account, photo = self._account(), picture(profile[0].get("attributes") or {}, 120)
+            if account and account.get("avatar") != photo:
+                self._remember({**account, "avatar": photo})
+        except Exception as error:  # noqa: BLE001 - it is only decoration
+            if self.browser.running:
+                self._log("warning", f"no profile photo: {type(error).__name__}: {error}")
 
     async def sign_out(self) -> dict:
         if self.sign_in_task is not None:
@@ -419,10 +449,10 @@ class AppleMusic:
         return max(0, min(100, int(value)))
 
     async def play(self, ident: str, volume: int) -> dict:
-        return await self._ask("play", str(ident), self._level(volume), 0)
+        return await self._sound("play", str(ident), self._level(volume), 0)
 
     async def resume(self, ident: str, volume: int, position: float) -> dict:
-        return await self._ask("resume", str(ident), self._level(volume), max(0, float(position)))
+        return await self._sound("resume", str(ident), self._level(volume), max(0, float(position)))
 
     async def _control(self, action: str, *args) -> dict:
         """Never starts Chrome: without it there is nothing to control."""
@@ -440,7 +470,15 @@ class AppleMusic:
         return await self._control("volume", self._level(value))
 
     async def stop(self) -> dict:
-        await self._control("stop")
-        self.playing = False
-        self._touch()
+        """The player was closed: Chrome closes with it, unless another song has been asked for meanwhile."""
+        self.orders += 1
+        mine = self.orders
+        try:
+            await self._control("stop")
+        except Exception as error:  # noqa: BLE001 - it is closed anyway
+            self._log("warning", f"stop: {type(error).__name__}: {error}")
+        while self.reading and mine == self.orders:
+            await asyncio.sleep(0.1)
+        if mine == self.orders:
+            await self.release()
         return {"ok": True}

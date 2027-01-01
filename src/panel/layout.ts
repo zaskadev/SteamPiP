@@ -1,3 +1,6 @@
+import { hostWindow } from "../steam/steam.ts";
+import { SCREEN_VARIABLE, screenHeight } from "./fit.ts";
+
 // Keeps the footer at the bottom of Steam's menu when the panel is short; a
 // long panel keeps its natural height. Only while the panel is on screen.
 export function attachPanelLayout(root: HTMLElement): () => void {
@@ -10,6 +13,7 @@ export function attachPanelLayout(root: HTMLElement): () => void {
   let frame: number | null = null;
   const measure = () => {
     frame = null;
+    root.ownerDocument.documentElement.style.setProperty(SCREEN_VARIABLE, `${screenHeight(view.innerHeight, hostWindow()?.innerHeight ?? 0)}px`);
     const top = root.getBoundingClientRect().top;
     const viewport = view.visualViewport;
     const bottom = Math.min(viewport ? viewport.offsetTop + viewport.height : view.innerHeight,

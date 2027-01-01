@@ -182,6 +182,20 @@ async def read(connection):
     return value if isinstance(value, dict) else None
 
 
+_PAGE = r"""(() => ({
+    url: location.href,
+    name: String(document.querySelector('meta[property="og:site_name"],meta[name="application-name"]')?.content || '').slice(0, 100),
+}))()"""
+
+
+async def page(connection):
+    """The address the page is at and what the site calls itself, to save it in the panel."""
+    value = await connection.evaluate(_PAGE, timeout=2)
+    if not isinstance(value, dict) or not str(value.get("url", "")).startswith(("https://", "http://")):
+        return None
+    return value
+
+
 async def hold(connection):
     """Pauses and silences the page, and says where the video was."""
     value = await connection.evaluate(_HOLD, timeout=2)

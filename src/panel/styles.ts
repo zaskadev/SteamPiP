@@ -13,6 +13,8 @@ export const panelStyles = `
 .pip-section-actions {
     margin-bottom: ${fit(20, 8)} !important;
 }
+.pip-tv-note {display:flex;align-items:center;justify-content:center;gap:6px;margin:${fit(2, 0)} 0 ${fit(10, 4)};color:#9aa5b4;font-size:11px;font-weight:500;line-height:1.35;text-align:center}
+.pip-tv-note svg {flex-shrink:0;width:14px;height:14px}
 .pip-section-capsule-tabs {
     margin-bottom: ${fit(20, 8)} !important;
 }

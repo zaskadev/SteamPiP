@@ -1,11 +1,12 @@
 // Steam PiP's own tab on the Quick Access menu's side rail, through Decky's
 // tab registry. Nothing of Steam is patched; without the registry there is no
 // shortcut and the switch stays off.
-import { createElement, useEffect, type ReactNode } from "react";
-import { arrangeTabs, redrawn, tabsIn, type RenderedTab } from "./arrange.ts";
-import { closePositionEditor } from "./editor.ts";
-
-export const QAM_TAB_ID = 1742302;
+import { createElement, useEffect } from "react";
+import type { OwnTab, Position } from "../host.ts";
+import { closePositionEditor } from "../qam/editor.ts";
+import { redrawn, tabsIn, type RenderedTab } from "../qam/menuTree.ts";
+import { QAM_TAB_ID } from "../qam/tabId.ts";
+import { arrangeTabs } from "./arrange.ts";
 
 type Tab = { id: unknown };
 interface Registry {
@@ -27,9 +28,6 @@ function registry(): ListRegistry | StateRegistry | null {
 }
 
 export const qamAccessAvailable = () => registry() !== null;
-
-type OwnTab = { title: null; icon: ReactNode; content: ReactNode };
-type Position = () => number | "last";
 
 /** Adds the tab; ``position()`` is 1-based, or "last". Returns the removal. */
 export function registerQamAccess(tab: OwnTab, position: Position): (() => void) | null {

@@ -121,7 +121,7 @@ export function attachFocusKeeper(root: HTMLElement): () => void {
   return () => { events.forEach((name) => doc.removeEventListener(name, onFocus, true)); observer.disconnect(); };
 }
 
-/** Runs ``shown`` each time the panel comes on screen (Decky keeps it mounted while hidden). */
+/** Runs ``shown`` each time the panel comes on screen (it stays mounted while hidden). */
 export function onShown(root: HTMLElement, shown: () => void): () => void {
   const view = root.ownerDocument.defaultView;
   if (!view) return () => {};

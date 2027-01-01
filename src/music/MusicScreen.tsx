@@ -17,8 +17,9 @@ import { Player } from "./Player.tsx";
 import { player, playTrack, type Collection, type MusicServiceId, type Track } from "./playback.ts";
 import { youtubeCatalog } from "./youtube.ts";
 import { spotifyCatalog } from "./spotify.ts";
-import { applemusicCatalog, installChrome, useChrome } from "./applemusic.ts";
-import { MEMORY_KEYS, SIGN_IN, type SignIn } from "./accounts.ts";
+import { applemusicCatalog } from "./applemusic.ts";
+import { installChrome, useChrome } from "./chrome.ts";
+import { connections, MEMORY_KEYS, SIGN_IN, type SignIn } from "./accounts.ts";
 import { memory } from "./memory.ts";
 
 type T = ReturnType<typeof useText>;
@@ -43,18 +44,17 @@ export function MusicScreen({ settings }: { settings: SettingsStore }) {
       <div className={service.container} style={{ width: "100%", boxSizing: "border-box" }}>
         <BackButton t={t} onBack={() => choose(null)} />
         {service.id === "youtube" ? <ServiceMusic key="youtube" service={service} t={t} {...YOUTUBE} />
-          : service.id === "spotify" ? <ServiceMusic key="spotify" service={service} t={t} {...SPOTIFY} />
-            : <AppleMusic service={service} t={t} />}
+          : <ChromeMusic key={service.id} service={service} t={t} {...(service.id === "spotify" ? SPOTIFY : APPLE)} />}
       </div>
     </PanelSection>
   );
 }
 
-/** Apple Music needs Google Chrome: without it, the only thing to do here is install it. */
-function AppleMusic({ service, t }: { service: MusicService; t: T }) {
+/** Spotify and Apple Music need Google Chrome: without it, the only thing to do here is install it. */
+function ChromeMusic({ service, t, ...definition }: { service: MusicService; t: T } & Definition) {
   const chrome = useChrome();
   if (!chrome) return null;
-  if (chrome.installed && chrome.busy !== "removing") return <ServiceMusic service={service} t={t} {...APPLE} />;
+  if (chrome.installed && chrome.busy !== "removing") return <ServiceMusic service={service} t={t} {...definition} />;
   const Icon = service.icon;
   const busy = chrome.busy !== "";
   const install = () => { if (!busy) void installChrome().catch(() => {}); };
@@ -65,7 +65,7 @@ function AppleMusic({ service, t }: { service: MusicService; t: T }) {
           <div className="pip-music-account-avatar" style={{ color: service.color }}><Icon size={22} /></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="pip-music-account-name">Google Chrome</div>
-            <div className="pip-music-account-state" style={{ whiteSpace: "normal" }}>{t(chrome.busy === "removing" ? "chrome.removing" : busy ? "chrome.installing" : "chrome.neededToPlay")}</div>
+            <div className="pip-music-account-state" style={{ whiteSpace: "normal" }}>{t(chrome.busy === "removing" ? "chrome.removing" : busy ? "chrome.installing" : "chrome.neededToPlay", { service: service.title })}</div>
           </div>
         </div>
         <Focusable className="pip-music-account-action" onActivate={install} onOKButton={install} {...({ onClick: install, role: "button", "aria-disabled": busy } as object)}
@@ -142,9 +142,9 @@ function ServicesMenu({ t, onSelect }: { t: T; onSelect: (id: MusicServiceId) =>
 
 interface Account { signed_in: boolean; name?: string; avatar?: string }
 
-function AccountCard({ service, account, t, onLogin }: { service: MusicService; account: Account | null; t: T; onLogin: () => void }) {
+function AccountCard({ service, account, connecting, t, onLogin }: { service: MusicService; account: Account | null; connecting: boolean; t: T; onLogin: () => void }) {
   const Icon = service.icon;
-  const connected = !!account?.signed_in;
+  const connected = !connecting && !!account?.signed_in;
   return (
     <div className="pip-profile-banner pip-music-account" style={{ ...({ "--pip-account-accent": service.color, "--pip-account-tint": service.color + "20" } as object) }}>
       <div className="pip-music-account-inner">
@@ -155,11 +155,11 @@ function AccountCard({ service, account, t, onLogin }: { service: MusicService; 
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="pip-music-account-name" title={(connected && account?.name) || service.title}>{(connected && account?.name) || service.title}</div>
-            <div className="pip-music-account-state" role="status">{connected ? service.title : t("music.signedOut")}</div>
+            <div className="pip-music-account-state" role="status">{connected ? service.title : t(connecting ? "music.connecting" : "music.signedOut")}</div>
           </div>
         </div>
         {connected ? <span className="pip-music-account-connected">{t("music.connected")}</span>
-          : account === null ? <span className="pip-music-account-action pip-music-account-checking" role="status"><SmartSpinner size={12} color="currentColor" /></span>
+          : connecting || account === null ? <span className="pip-music-account-action pip-music-account-checking" role="status"><SmartSpinner size={12} color="currentColor" /></span>
             : (
               <Focusable className="pip-music-account-action" onActivate={onLogin} onOKButton={onLogin} {...({ onClick: onLogin, role: "button" } as object)}>
                 {t("music.signIn")}
@@ -197,6 +197,9 @@ const APPLE: Definition = {
   memoryKey: MEMORY_KEYS.apple, catalog: applemusicCatalog, needsAccount: true, lockedText: "music.needsAppleAccount", signIn: SIGN_IN.apple,
 };
 
+/** Why a song did not play, when the service says it. */
+const PLAY_ERRORS: Record<string, MessageKey> = { subscription: "music.needsSubscription", premium: "music.needsPremium" };
+
 interface Results { tracks: Track[]; more: string | null; albums: Collection[]; playlists: Collection[] }
 interface Opened { collection: Collection; tracks: Track[] | null; error: boolean }
 
@@ -213,6 +216,7 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
   const [libraryOpened, setLibraryOpened] = useRemembered<Opened | null>(`${memoryKey}.libraryOpened`, null);
   const [library, setLibrary] = useRemembered<Collection[] | null>(`${memoryKey}.library`, null);
   const [featured, setFeatured] = useRemembered<Collection[] | null>(`${memoryKey}.featured`, null);
+  const [signInFailed, setSignInFailed] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -220,9 +224,14 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
   const [loadingFeatured, setLoadingFeatured] = useState(false);
   const [libraryError, setLibraryError] = useState(false);
   const searchTicket = useRef(0);
+  const connecting = useSyncExternalStore(connections.subscribe, () => connections.has(service.id));
+  // Once connected, the account is already known: no need to ask again.
+  useEffect(() => { if (!connecting && memory.has(`${memoryKey}.account`)) setAccount(memory.get(`${memoryKey}.account`) as Account | null); }, [connecting]);
 
   const nameOf = (item: Collection) => (item.kind === "liked" && !item.name ? t("music.liked") : item.name);
-  const checkAccount = () => { catalog.status().then(setAccount, () => setAccount({ signed_in: false })); };
+  const checkAccount = () => { if (!connections.has(service.id)) catalog.status().then(setAccount, () => setAccount({ signed_in: false })); };
+  // Something failed: perhaps the session is over, and then the screen says so instead of only failing.
+  const recheck = () => { if (!connections.has(service.id)) catalog.status().then(setAccount, () => {}); };
 
   // The account is checked each time the screen appears.
   useEffect(() => {
@@ -234,7 +243,7 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
     if (loadingLibrary || (!force && library)) return;
     setLoadingLibrary(true);
     setLibraryError(false);
-    catalog.library().then((answer) => setLibrary(answer.collections), () => setLibraryError(true)).finally(() => setLoadingLibrary(false));
+    catalog.library().then((answer) => setLibrary(answer.collections), () => { setLibraryError(true); recheck(); }).finally(() => setLoadingLibrary(false));
   };
   const loadFeatured = () => {
     if (loadingFeatured || featured) return;
@@ -247,6 +256,16 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
     if (account?.signed_in || !needsAccount) loadFeatured();
   };
   useEffect(() => { if (tab === "library") openLibrary(); }, [account?.signed_in]);
+  // Another account, without signing out here first: the lists on the screen are the last one's.
+  useEffect(() => {
+    if (!account?.signed_in || !account.name) return;
+    const last = memory.get(`${memoryKey}.owner`);
+    memory.set(`${memoryKey}.owner`, account.name);
+    if (!last || last === account.name) return;
+    setLibraryOpened(null);
+    setLibrary(null);
+    if (tab === "library") loadLibrary(true);
+  }, [account?.signed_in, account?.name]);
 
   const search = (term: string) => {
     const text = term.trim();
@@ -258,7 +277,7 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
     setSearched(text);
     catalog.search(text).then(
       (answer) => { if (ticket === searchTicket.current) setResults(answer); },
-      () => { if (ticket === searchTicket.current) setSearchError(true); },
+      () => { if (ticket === searchTicket.current) { setSearchError(true); recheck(); } },
     ).finally(() => { if (ticket === searchTicket.current) setSearching(false); });
   };
   const loadMore = () => {
@@ -276,11 +295,11 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
     set({ collection, tracks: null, error: false });
     catalog.collection(collection.id).then(
       (answer) => set((previous) => previous?.collection.id === collection.id ? { ...previous, tracks: answer.tracks } : previous),
-      () => set((previous) => previous?.collection.id === collection.id ? { ...previous, tracks: [], error: true } : previous),
+      () => { set((previous) => previous?.collection.id === collection.id ? { ...previous, tracks: [], error: true } : previous); recheck(); },
     );
   };
 
-  const play = (track: Track, queue: Track[]) => void playTrack(service.id, track, queue);
+  const play = (track: Track, queue: Track[]) => void playTrack(service.id, track, queue).then(() => { if (player.get().error) recheck(); });
   const rows = (tracks: Track[]) => tracks.map((track) => {
     const mine = state.service === service.id && state.track?.id === track.id;
     return (
@@ -322,7 +341,7 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
 
   const searchView = () => (
     <div style={{ width: "100%", boxSizing: "border-box" }}>
-      <SearchBar value={query} busy={searching} placeholder={t("music.search")} onChange={setQuery} onSearch={search} />
+      <SearchBar value={query} placeholder={t("music.search")} onChange={setQuery} onSearch={search} />
       {searched || searching ? (
         <Pills value={kind} color={service.color} onSelect={setKind} gap={10} marginTop={4} marginBottom={14} fontSize={13}
           options={[{ id: "tracks", label: t("music.songs") }, { id: "lists", label: t("music.lists") }]} />
@@ -377,24 +396,30 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
     </div>
   );
 
-  const locked = needsAccount && !account?.signed_in;
-  const login = () => signIn(checkAccount, () => setAccount({ signed_in: false }));
+  const locked = needsAccount && (connecting || !account?.signed_in);
+  const login = () => {
+    setSignInFailed(false);
+    signIn(() => {}, () => { setAccount({ signed_in: false }); setSignInFailed(true); });
+  };
 
   return (
     <div ref={root} style={{ width: "100%", boxSizing: "border-box" }}>
-      <AccountCard service={service} account={account} t={t} onLogin={login} />
+      <AccountCard service={service} account={account} connecting={connecting} t={t} onLogin={login} />
+      {signInFailed && !connecting && !account?.signed_in ? (
+        <div role="alert" style={{ color: "#ff6b81", fontSize: 11, margin: "0 0 10px", textAlign: "center" }}>{t("settings.signInFailed")}</div>
+      ) : null}
       <Player service={service} t={t} />
+      {state.service === service.id && state.error ? (
+        <div role="alert" style={{ color: "#ff6b81", fontSize: 11, margin: "0 0 10px", textAlign: "center" }}>{t(PLAY_ERRORS[state.error] ?? "music.playFailed", { service: service.title })}</div>
+      ) : null}
       <Pills value={tab} color={service.color} onSelect={(next) => (next === "library" ? openLibrary() : setTab(next))}
         options={[{ id: "search", label: t("music.songs") }, { id: "library", label: t("music.library") }]} />
       <CardFrame rgb={service.rgb}>
-        {locked ? (account === null ? <Waiting color={service.color} label={t("music.checkingAccount")} /> : <Message>{t(lockedText ?? "music.needsAccount", { service: service.title })}</Message>)
+        {locked ? (connecting || account === null ? <Waiting color={service.color} label={t(connecting ? "music.connecting" : "music.checkingAccount")} /> : <Message>{t(lockedText ?? "music.needsAccount", { service: service.title })}</Message>)
           : tab === "search"
           ? searchOpened ? openedView(searchOpened, t("music.backToSearch"), () => setSearchOpened(null), true) : searchView()
           : libraryOpened ? openedView(libraryOpened, t("music.backToLibrary"), () => setLibraryOpened(null), false) : libraryView()}
       </CardFrame>
-      {state.service === service.id && state.error ? (
-        <div style={{ color: "#ff6b81", fontSize: 11, marginTop: 8, textAlign: "center" }}>{t(state.error === "subscription" ? "music.needsSubscription" : "music.playFailed")}</div>
-      ) : null}
     </div>
   );
 }

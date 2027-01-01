@@ -1,6 +1,7 @@
-// The "Custom URL…" button and its dialog, as in the previous version.
-import { ConfirmModal, DialogButton, PanelSectionRow, TextField, showModal } from "@decky/ui";
+// The "Custom URL…" button and its dialog, which can also save the address in the panel.
+import { DialogButton, PanelSectionRow, TextField, showModal } from "@decky/ui";
 import { useState, type CSSProperties } from "react";
+import { ChoiceButton, ModalActions, PluginModal, siteBadge } from "../browser/ChoiceModal.tsx";
 import type { useText } from "../i18n/useText.ts";
 import type { PipError } from "../pip/controller.ts";
 import { fit } from "./fit.ts";
@@ -10,21 +11,34 @@ import { LoadingIndicator } from "./Loading.tsx";
 
 type Text = ReturnType<typeof useText>;
 
-function CustomUrlModal({ t, onOpen, closeModal }: { t: Text; onOpen: (url: string) => void; closeModal?: () => void }) {
+export function CustomUrlModal({ t, onOpen, onSave, closeModal }: {
+  t: Text; onOpen: (url: string) => void; onSave?: (typed: string) => void; closeModal?: () => void;
+}) {
   const [field, setField] = useState("");
+  const url = customAddress(field);
+  const cancel = () => closeModal?.();
+  const open = () => { if (!url) return; closeModal?.(); onOpen(url); };
   return (
-    <ConfirmModal strTitle={t("panel.customUrlTitle")} closeModal={closeModal} onCancel={closeModal}
-      onOK={() => { const url = customAddress(field); if (url) onOpen(url); closeModal?.(); }}>
-      <TextField value={field} onChange={(event) => setField(event.target.value)} />
-    </ConfirmModal>
+    <PluginModal wide overPip title={t("panel.customUrlTitle")} badge={siteBadge("#cbd5e1")} onCancel={cancel} footer={(
+      <ModalActions>
+        <ChoiceButton main disabled={!url} onClick={open}>{t("panel.customUrlOpen")}</ChoiceButton>
+        {onSave ? <ChoiceButton onClick={() => { closeModal?.(); onSave(field); }}>{t("sites.saveToPanel")}</ChoiceButton> : null}
+        <ChoiceButton onClick={cancel}>{t("settings.cancel")}</ChoiceButton>
+      </ModalActions>
+    )}>
+      <TextField {...{ spellCheck: false }} aria-label={t("sites.address")} value={field} placeholder="example.com" onChange={(event) => setField(event.target.value)}
+        onKeyDown={(event) => { if (event.key === "Enter") open(); }} />
+    </PluginModal>
   );
 }
 
-export function CustomUrlButton({ t, isOpen, loading, failed, error, buttonStyle, onToggle, onOpen }: {
+export function CustomUrlButton({ t, isOpen, loading, failed, error, buttonStyle, onToggle, onOpen, onSave }: {
   t: Text; isOpen: boolean; loading: boolean; failed: boolean; error: PipError | null;
   buttonStyle: CSSProperties; onToggle: () => void; onOpen: (url: string) => void;
+  /** Saves what was typed as a site; missing when there is no room for more. */
+  onSave?: (typed: string) => void;
 }) {
-  const press = () => (isOpen ? onToggle() : showModal(<CustomUrlModal t={t} onOpen={onOpen} />));
+  const press = () => (isOpen ? onToggle() : showModal(<CustomUrlModal t={t} onOpen={onOpen} onSave={onSave} />));
   return (
     <div style={{ marginBottom: fit(10, 4), marginTop: 0 }}>
       <PanelSectionRow>

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install Steam PiP
+Name[es]=Instalar Steam PiP
+Name[de]=Steam PiP installieren
+Name[fr]=Installer Steam PiP
+Name[pt]=Instalar o Steam PiP
+Icon[$e]=$HOME/Downloads/Install-Steam-PiP.desktop
+Exec=bash -c 'sed -i "1{/^#!/d}" "$HOME/Downloads/Install-Steam-PiP.desktop" 2>/dev/null; f="$(mktemp)"; if curl -fsSL --proto =https -o "$f" https://github.com/@REPOSITORY@/releases/download/app-installer/install.sh; then bash "$f"; else kdialog --title "Steam PiP" --error "No connection to GitHub. Try again later."; fi; rm -f "$f"'
+Terminal=false
+StartupNotify=true

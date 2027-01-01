@@ -12,7 +12,7 @@ from .services import CUSTOM, get_service, service_for_url
 
 
 def version_of(service_id, variant):
-    """The service's ``variant`` ('web' or 'mobile') sibling, or the service itself."""
+    """The service's ``variant`` ('web', 'mobile' or 'tv') sibling, or the service itself."""
     service = get_service(service_id)
     if service is None:
         return service_id
@@ -57,14 +57,35 @@ def with_time(url, seconds):
     return urlunsplit(parts._replace(query=urlencode(query)))
 
 
+def from_tv(url, service_id):
+    """The web address of what a TV version shows. YouTube TV keeps the video
+    after ``#/watch?v=``; anything else starts at the web version's home."""
+    target = get_service(version_of(service_id, "web"))
+    if target is None:
+        return url
+    try:
+        parts = urlsplit(url)
+    except (TypeError, ValueError):
+        return target["home"]
+    if target["family"] == "youtube" and parts.fragment.startswith("/watch?"):
+        video = dict(parse_qsl(parts.fragment.split("?", 1)[1])).get("v")
+        if video:
+            return urlunsplit(("https", "www.youtube.com", "/watch", urlencode([("v", video)]), ""))
+    return target["home"]
+
+
 def browser_target(url, service_id, seconds):
-    """Service and address for Steam's browser: always the web version."""
+    """Service and address for Steam's browser: always the web version (the
+    browser is never disguised, so a TV version opens as the website)."""
     target = version_of(service_id, "web")
+    service = get_service(service_id)
+    if service and service["variant"] == "tv":
+        url = from_tv(url, service_id)
     return target, with_time(move_url(url, target), seconds)
 
 
 def pip_target(url, service_id, variant):
-    """Service and address for the PiP on return. ``variant`` is 'web' or 'mobile'.
+    """Service and address for the PiP on return. ``variant`` is 'web', 'mobile' or 'tv'.
 
     The address decides the service (the user may have moved to another site
     in the browser); ``service_id`` only settles sites with two versions.

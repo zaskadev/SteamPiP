@@ -10,16 +10,20 @@
 // other way (B) offers to continue in the PiP from where it was.
 //
 // Only while a browser is being followed does the interface listen for its
-// notes (one Decky event); nothing runs otherwise.
-import { addEventListener, call, removeEventListener } from "@decky/api";
+// notes (one event); nothing runs otherwise.
+import { addEventListener, call, removeEventListener } from "../api.ts";
 import { showModal } from "@decky/ui";
 import type { ReactElement } from "react";
-import { getService, SERVICES, type AnyServiceId } from "../services.ts";
+import { CUSTOM, getService, serviceForUrl, type AnyServiceId, type Variant } from "../services.ts";
+import { tabOrder } from "../settings/order.ts";
+import { belongsTo, engineOf, type Site } from "../sites.ts";
 import type { PipController, Start } from "../pip/controller.ts";
 import type { ResumeChoice } from "../settings/schema.ts";
 import type { SettingsStore } from "../settings/store.ts";
 import { textNow } from "../i18n/useText.ts";
 import { leaveSteamBrowser, onSteamBrowser, openSteamBrowser } from "../steam/steam.ts";
+import type { PageSource } from "../logos.ts";
+import { SiteIcon, focusedLogoStyles } from "../panel/SiteIcon.tsx";
 import { FaDesktop, FaMobileAlt } from "../panel/icons.tsx";
 import { brandOf, ChoiceButton, ChoiceModal } from "./ChoiceModal.tsx";
 
@@ -34,10 +38,11 @@ export interface PageState {
   fullscreen?: boolean;
   video?: boolean;
 }
+/** The page the user is looking at, to save it as a site. */
+export interface CurrentPage { url: string; name: string; source?: PageSource }
 interface Note { token: string; kind: "restore" | "hidden" | "closed"; state: PageState }
 type Ok = { ok: boolean };
 type Target = { service: AnyServiceId; url: string };
-type Variant = "web" | "mobile";
 
 interface Trip {
   token: string;
@@ -69,6 +74,8 @@ function ask<T>(render: (answer: (value: T | null) => void) => ReactElement): Pr
 
 export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
   let trip: Trip | null = null;
+  const listeners = new Set<() => void>();
+  const changed = () => listeners.forEach((listener) => listener());
 
   const listener = (note: Note) => { void onNote(note); };
 
@@ -84,8 +91,14 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
     const current = trip;
     if (!current) return;
     trip = null;
+    changed();
     removeEventListener(EVENT, listener);
     void call<[string], Ok>("browser_release", current.token);
+  }
+
+  function setPhase(current: Trip, phase: Trip["phase"]): void {
+    current.phase = phase;
+    changed();
   }
 
   const live = (current: Trip) => trip === current;
@@ -98,8 +111,8 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
     if (!live(current) || !first?.ok || !first.url) return false;
     openSteamBrowser(first.url);
     if (closePip) pip.close();
-    const opened = await call<[string, string, string, boolean, number, string, string, string | null], Ok>(
-      "browser_open", current.token, target.service, target.url, s.darkMode, s.volume, t("browser.restore"), t("browser.restoring"), curtain);
+    const opened = await call<[string, string, string, boolean, number, string, string, string | null, boolean], Ok>(
+      "browser_open", current.token, target.service, target.url, s.darkMode, s.volume, t("browser.restore"), t("browser.restoring"), curtain, s.adBlockEnabled);
     return live(current) && opened?.ok === true;
   }
 
@@ -113,7 +126,7 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
     const from = snapshot?.url?.startsWith("http") ? snapshot.url : pipUrl;
     const video = snapshot?.video === true;
     const target = await call<[string, string, number | null], Target>(
-      "handoff_browser_target", from, serviceId ?? "custom", video ? snapshot?.time ?? null : null);
+      "handoff_browser_target", from, engineOf(serviceId ?? CUSTOM, from), video ? snapshot?.time ?? null : null);
     const current = follow(newToken(), serviceId ?? "custom");
     const curtain = textNow(settings)("browser.opening");
     if (!await openBrowser(current, target, curtain, true)) {
@@ -130,32 +143,50 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
     const playing = video ? snapshot?.paused !== true : null;
     await call<[string, number | null, boolean | null], Ok>("browser_go", current.token, video ? snapshot?.time ?? null : null, playing);
     if (!live(current)) return;
-    current.phase = "open";
+    setPhase(current, "open");
     await call<[string, boolean, boolean | null], Ok>("browser_uncurtain", current.token, fullscreen, playing);
   }
 
   /** No PiP open: choose what to open in the browser. */
   async function pickPlatform(): Promise<void> {
     const t = textNow(settings);
-    const choices = SERVICES.filter((service) => service.variant === "web");
+    const { sites, order, hiddenServices } = settings.get();
+    // In the panel's order; of the catalog, only the web versions, hidden or not.
+    const choices: { id: AnyServiceId; label: string; url: string; site?: Site }[] = [
+      ...tabOrder({ sites, order }, "web"), ...tabOrder({ sites, order }, "mobile"),
+    ].flatMap((id) => {
+      const service = getService(id), site = sites.find((other) => other.id === id);
+      if (service) return service.variant === "web" ? [{ id, label: service.label, url: service.home }] : [];
+      return site && !hiddenServices.includes(id) ? [{ id, label: site.name, url: site.url, site }] : [];
+    });
     const chosen = await ask<AnyServiceId>((answer) => (
       <ChoiceModal title={t("browser.pickTitle")} cancelText={t("browser.close")} onCancel={() => answer(null)}>
+        <style>{focusedLogoStyles(".pip-choice-button")}</style>
         {choices.map((service, index) => (
-          <ChoiceButton key={service.id} brand={brandOf(service.id)} preferredFocus={index === 0} onClick={() => answer(service.id)}>
+          <ChoiceButton key={service.id} brand={brandOf(service.id)} color={service.site?.color}
+            icon={service.site ? () => <SiteIcon site={service.site!} size={22} /> : undefined} preferredFocus={index === 0}
+            onClick={() => answer(service.id)}>
             {service.label}
           </ChoiceButton>
         ))}
       </ChoiceModal>
     ));
-    const service = getService(chosen);
+    const service = choices.find((choice) => choice.id === chosen);
     if (!service) return;
     const current = follow(newToken(), service.id);
-    if (!await openBrowser(current, { service: service.id, url: service.home })) {
+    if (!await openBrowser(current, { service: engineOf(service.id, service.url) as AnyServiceId, url: service.url })) {
       if (live(current)) { end(); leaveSteamBrowser(); }
       return;
     }
     await call<[string, null, null], Ok>("browser_go", current.token, null, null);
-    if (live(current)) current.phase = "open";
+    if (live(current)) setPhase(current, "open");
+  }
+
+  /** Where the PiP goes on return; a site of the user's keeps its button while the page is still in it. */
+  async function pipTarget(url: string, serviceId: AnyServiceId, variant: Variant): Promise<Target> {
+    const target = await call<[string, string, Variant], Target>("handoff_pip_target", url, serviceId, variant);
+    const site = settings.get().sites.find((other) => other.id === serviceId);
+    return site && belongsTo(site, target.url) ? { ...target, service: site.id } : target;
   }
 
   async function onNote(note: Note): Promise<void> {
@@ -175,15 +206,15 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
 
   /** «Restore in PiP» was pressed: the PiP takes over without a cut. */
   async function restore(current: Trip, state: PageState): Promise<void> {
-    current.phase = "returning";
+    setPhase(current, "returning");
     const variant = await chooseVersion(current.serviceId, false);
     if (!live(current)) return;
     if (!variant || !state.url) {
-      current.phase = "open";
+      setPhase(current, "open");
       void call<[string], Ok>("browser_reset_button", current.token);
       return;
     }
-    const target = await call<[string, string, Variant], Target>("handoff_pip_target", state.url, current.serviceId, variant);
+    const target = await pipTarget(state.url, current.serviceId, variant);
     if (!live(current)) return;
     settings.update({ activeService: target.service });
     const opened = await pip.open(target.service, target.url, {
@@ -196,7 +227,7 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
       },
     });
     if (!opened && live(current)) {
-      current.phase = "open";
+      setPhase(current, "open");
       void call<[string], Ok>("browser_reset_button", current.token);
     }
   }
@@ -206,7 +237,7 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
     if (!state.url?.startsWith("http")) return;
     const variant = await chooseVersion(serviceId, true);
     if (!variant) return;
-    const target = await call<[string, string, Variant], Target>("handoff_pip_target", state.url, serviceId, variant);
+    const target = await pipTarget(state.url, serviceId, variant);
     settings.update({ activeService: target.service });
     await pip.open(target.service, target.url, startOf(state));
   }
@@ -229,7 +260,9 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
         </ChoiceModal>
       ));
     }
-    const variant: Variant = twoVersions && preference === "mobile" ? "mobile" : "web";
+    // A site of the user's comes back in the version it was saved in.
+    const site = settings.get().sites.find((other) => other.id === serviceId);
+    const variant: Variant = site ? serviceForUrl(site.url)?.variant ?? "web" : twoVersions && preference === "mobile" ? "mobile" : "web";
     if (!confirm) return variant;
     const text = !twoVersions ? t("resume.confirmText") : variant === "mobile" ? t("resume.confirmMobile") : t("resume.confirmWeb");
     return ask<Variant>((answer) => (
@@ -241,8 +274,26 @@ export function createBrowserTrip(pip: PipController, settings: SettingsStore) {
     ));
   }
 
+  /** The page in the browser opened from here or, without one, in the PiP; null when there is none. */
+  async function currentPage(): Promise<CurrentPage | null> {
+    const pipToken = pip.token();
+    const source: PageSource | null = trip?.phase === "open" && onSteamBrowser() ? { where: "browser", token: trip.token }
+      : pipToken ? { where: "pip", token: pipToken } : null;
+    if (!source) return null;
+    try {
+      const answer = await call<[string], Ok & { page?: CurrentPage | null }>(source.where === "browser" ? "browser_current" : "pip_page", source.token);
+      return answer?.page ? { ...answer.page, source } : null;
+    } catch {
+      return null;
+    }
+  }
+
   return {
     toBrowser,
+    currentPage,
+    subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    /** The service the open browser was entered from, or null. */
+    openService: (): AnyServiceId | null => (trip?.phase === "open" ? trip.serviceId : null),
     dispose: end,
   };
 }

@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv
+# Engine of the experimental ad blocker (~47 MB each): scripts/engine.py downloads it
+shared/brave/

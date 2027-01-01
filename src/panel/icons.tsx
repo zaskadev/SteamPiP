@@ -48,6 +48,14 @@ export const FaMobileAlt = ({ size, style }: IconProps = {}) => (
     </svg>
 );
 
+/** A television with its antenna: drawn with lines, so a fill set by the focus style leaves it alone. */
+export const TvIcon = ({ size, style }: IconProps = {}) => (
+    <svg width={size ?? "1em"} height={size ?? "1em"} style={style} viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="7" width="19" height="13" rx="2.2" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M8 2.5l4 4.2 4-4.2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
 export const SiKick = ({ size, style }: IconProps = {}) => (
     <svg width={size ?? "1em"} height={size ?? "1em"} style={style} stroke="currentColor" fill="currentColor" strokeWidth="0" role="img" viewBox="0 0 24 24">
       <path d="M1.333 0h8v5.333H12V2.667h2.667V0h8v8H20v2.667h-2.667v2.666H20V16h2.667v8h-8v-2.667H12v-2.666H9.333V24h-8Z" />
@@ -64,6 +72,22 @@ export const NavBackIcon = () => (
     <svg width={16} height={16} style={{ display: "block" }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
       <line x1="19" y1="12" x2="5" y2="12" />
       <polyline points="12 19 5 12 12 5" />
+    </svg>
+);
+
+export const NavGamepadIcon = () => (
+    <svg width={18} height={18} style={{ display: "block" }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M8.1 4.4c1 0 1.4.9 2.4.9h3c1 0 1.4-.9 2.4-.9 2.7 0 4.2 1.7 4.9 4.6l1.4 6.4c.6 2.6-.5 4.4-2.3 4.4-1.4 0-2.2-.8-3-2.1l-1.2-1.9H8.3l-1.2 1.9c-.8 1.3-1.6 2.1-3 2.1-1.8 0-2.9-1.8-2.3-4.4L3.2 9c.7-2.9 2.2-4.6 4.9-4.6z" />
+    </svg>
+);
+
+/** The window grows to all the screen. */
+export const EnlargeIcon = ({ size, style }: IconProps = {}) => (
+    <svg width={size ?? 14} height={size ?? 14} style={{ display: "inline-block", verticalAlign: "middle", ...style }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="15 4 20 4 20 9" />
+      <line x1="20" y1="4" x2="14" y2="10" />
+      <polyline points="9 20 4 20 4 15" />
+      <line x1="4" y1="20" x2="10" y2="14" />
     </svg>
 );
 
@@ -94,6 +118,23 @@ export const CleanExternalWindowIcon = ({ size, style }: IconProps = {}) => (
       <line x1="10" y1="14" x2="21" y2="3" />
     </svg>
 );
+
+export const StarIcon = ({ size, style, filled = false }: IconProps & { filled?: boolean } = {}) => (
+    <svg width={size ?? 14} height={size ?? 14} style={{ display: "inline-block", verticalAlign: "middle", ...style }} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinejoin="round">
+      <path style={{ fill: filled ? "currentColor" : "none" }} d="M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45 6.2 20.5l1.1-6.45-4.7-4.6 6.5-.95z" />
+    </svg>
+);
+
+const Line = ({ size, style, d }: IconProps & { d: string }) => (
+    <svg width={size ?? 14} height={size ?? 14} style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0, ...style }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path style={{ fill: "none" }} d={d} />
+    </svg>
+);
+export const MoveIcon = (props: IconProps = {}) => <Line {...props} d="M8 9l4-5 4 5M8 15l4 5 4-5" />;
+export const OrderIcon = (props: IconProps = {}) => <Line {...props} d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4" />;
+export const DoneIcon = (props: IconProps = {}) => <Line {...props} d="M5 13l5 5 9-11" />;
+export const PlusIcon = (props: IconProps = {}) => <Line {...props} d="M12 5v14M5 12h14" />;
+export const PencilIcon = (props: IconProps = {}) => <Line {...props} d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z" />;
 
 export const CleanCogIcon = ({ size, style }: IconProps = {}) => (
     <svg width={size ?? 14} height={size ?? 14} style={{ display: "inline-block", verticalAlign: "middle", ...style }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

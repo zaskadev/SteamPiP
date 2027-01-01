@@ -1,4 +1,4 @@
-import { isSafeWebAddress } from "../settings/schema.ts";
+import { isSafeWebAddress } from "../sites.ts";
 
 /** What the user typed, as a web address (https is added when missing), or null. */
 export function customAddress(typed: string): string | null {

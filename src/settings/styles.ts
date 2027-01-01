@@ -74,6 +74,30 @@ export const settingsStyles = `
  .pip-settings-account-actions {margin-left:27px}
 }
 @media(prefers-reduced-motion:reduce) {.pip-settings-switch i{transition:none}}
+.pip-settings-row.pip-settings-service {gap:8px;padding:9px 10px;min-height:52px;box-sizing:border-box}
+.pip-settings-service .pip-settings-label {flex:1 1 0}
+.pip-settings-service .pip-settings-identity > :last-child {min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.pip-settings-service .pip-settings-action.pip-settings-icon {flex:0 0 32px;width:32px;height:32px;padding:0;box-sizing:border-box}
+.pip-settings-service .pip-settings-icon:not(.gpfocus,:focus,:hover,[data-focused="true"]) {background:none;border-color:transparent;box-shadow:none;color:#98a4b2}
+.pip-settings-grip {display:flex;align-items:center;justify-content:center;align-self:stretch;flex:0 0 34px;margin:-9px -6px -9px -10px;color:#7f8c9a;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.pip-settings-service {position:relative;transition:opacity .18s}
+.pip-settings-moving .pip-settings-service:not(.pip-settings-held) {opacity:.55}
+.pip-settings-row.pip-settings-held {z-index:2;background:#2b3a48;border-color:transparent;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.4)}
+.pip-settings-held .pip-settings-grip {color:#fff;cursor:grabbing}
+.pip-settings-held > [data-pip-focus]:not(.pip-settings-lift) {opacity:0;pointer-events:none}
+.pip-settings-place {position:absolute;right:16px;font-size:14px;font-weight:700;color:#fff}
+.pip-settings-place i {font-style:normal;font-weight:500;color:#a9b6c3}
+.pip-settings-lift {position:absolute;inset:0;border-radius:12px;cursor:default}
+.pip-settings-lift:is(.gpfocus,:focus) {background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 2px #fff}
+.pip-settings-lift ~ .pip-settings-grip {z-index:1}
+.pip-settings-held .pip-settings-lift {background:none;box-shadow:none}
+.pip-settings-group-head {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pip-settings-group .pip-settings-group-head .pip-settings-order {flex:0 0 32px;width:32px;height:28px;min-height:0;padding:0;margin:-6px 0 0}
+.pip-settings-order:not(.gpfocus,:focus,:hover,[data-focused="true"]) {background:none;border-color:transparent;box-shadow:none;color:#b7c3cf}
+.pip-settings-order[aria-pressed="true"]:not(.gpfocus,:focus,:hover,[data-focused="true"]) {background:rgba(255,255,255,.14);color:#fff}
+.pip-settings-row.pip-settings-add {justify-content:flex-start;gap:8px;padding:9px 10px 9px 36px;min-height:46px;box-sizing:border-box;border-radius:0 0 13px 13px;font-size:12px;font-weight:650;color:#a9b6c3;cursor:pointer}
+.pip-settings-add:is(.gpfocus,:focus,:hover,[data-focused="true"]) {background:#fff;color:#1a1f26}
+.pip-settings-full small {font-size:11px;line-height:1.5;color:#98a4b2}
 .pip-settings-menu-label {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
 .pip-settings-menu strong {font-size:15px}
 .pip-settings-intro {color:#9ca8b5;font-size:12px;margin:0 0 16px;line-height:1.5}

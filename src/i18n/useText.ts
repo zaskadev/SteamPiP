@@ -2,8 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { SettingsStore } from "../settings/store.ts";
 import { useSettings } from "../settings/useSettings.ts";
-import { resolveLanguage, translate, watchSteamLanguage, type Language } from "./index.ts";
-import type { MessageKey } from "./messages.ts";
+import { resolveLanguage, translate, watchSteamLanguage, type Language, type TextKey } from "./index.ts";
 
 let steamLanguage: Language = "en";
 const listeners = new Set<() => void>();
@@ -25,13 +24,13 @@ export function useText(settings: SettingsStore) {
   const { language } = useSettings(settings);
   const steam = useSyncExternalStore(store.subscribe, store.get);
   const current = resolveLanguage(language, steam);
-  return (key: MessageKey, values?: Record<string, string | number>) => translate(current, key, values);
+  return (key: TextKey, values?: Record<string, string | number>) => translate(current, key, values);
 }
 
 /** The same, outside React (for dialogs and texts sent to web pages). */
 export function textNow(settings: SettingsStore) {
   const current = resolveLanguage(settings.get().language, steamLanguage);
-  return (key: MessageKey, values?: Record<string, string | number>) => translate(current, key, values);
+  return (key: TextKey, values?: Record<string, string | number>) => translate(current, key, values);
 }
 
 /** The language the interface is shown in, outside React (for providers that answer in it). */

@@ -202,6 +202,14 @@ SITES = [
             '{display:none !important}'
         ) + BACK_CSS,
     },
+    {
+        # Twitch's TV app: its player is always as tall as a 16:9 TV
+        # (56.25vw). On a 16:10 screen that left an empty strip under the
+        # video. The player takes the whole height and the picture is centred
+        # in it, whole: nothing of it is cut off (Zaska, 2026-12-30).
+        "hosts": ["lg.tv.twitch.tv"],
+        "css": "main:has(video){height:100vh !important}main video{object-fit:contain !important}",
+    },
 ]
 
 
@@ -269,6 +277,11 @@ _SITE = r"""(() => {
         document.addEventListener('pointerdown', show, {capture: true, passive: true});
         whenRoot(show);
     };
+    // Any touch, click, wheel or key: the gamepad's row of buttons comes back.
+    // Not a mouse moving: backend/gamepad.py moves it now and then to keep players' buttons up.
+    let poked = 0;
+    const poke = () => { const now = Date.now(); if (now - poked > 400) { poked = now; tell({poke: true}); } };
+    for (const type of ['pointerdown', 'wheel', 'keydown']) addEventListener(type, poke, {capture: true, passive: true});
     for (const site of __SITES__) {
         if (!site.hosts.includes(host)) continue;
         // A phone's browser fills its screen: here the screen and the window

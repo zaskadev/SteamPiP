@@ -1,4 +1,4 @@
-// Always mounted by Decky. While a PiP is open it keeps Steam showing extra
+// Always mounted. While a PiP is open it keeps Steam showing extra
 // views during games and draws the window's shadow.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useText } from "../i18n/useText.ts";
@@ -8,6 +8,7 @@ import { keepLayerOverGame } from "../steam/composition.ts";
 import { afterRaise, findMenu, isMenuOpen, ON_TOP, watchMenu } from "../steam/menuOrder.ts";
 import { hostWindow, mainWindow, viewportOf } from "../steam/steam.ts";
 import type { PipController } from "./controller.ts";
+import { isDialogOpen, subscribeDialogs } from "./dialogs.ts";
 import { marginOf, widthRange } from "./geometry.ts";
 import { Handles } from "./Handles.tsx";
 import { isPanelVisible, panelWindow, subscribePanelVisibility } from "./panelVisibility.ts";
@@ -24,13 +25,16 @@ function shadowFor(strength: number): string {
 function OpenPip({ pip, settings }: { pip: PipController; settings: SettingsStore }) {
   useEffect(() => keepLayerOverGame(mainWindow()), []);
   const state = useSyncExternalStore(pip.subscribe, pip.get);
-  const { shadow, shadowStrength, touchControls, overMenu } = useSettings(settings);
+  const { shadow, shadowStrength, touchControls, overMenu: preferred } = useSettings(settings);
   const panelVisible = useSyncExternalStore(subscribePanelVisibility, isPanelVisible);
   const panelMenu = useSyncExternalStore(subscribePanelVisibility, panelWindow);
   const t = useText(settings);
   const shadowRef = useRef<HTMLDivElement>(null);
   const ready = state.phase === "ready";
-  const win = ready && !state.hidden ? pip.window() : null;
+  // Big, it would cover the whole menu.
+  const overMenu = preferred && !state.controlling;
+  const hidden = useSyncExternalStore(subscribeDialogs, isDialogOpen) || state.hidden;
+  const win = ready && !hidden ? pip.window() : null;
   // The handles show while Steam's menu is open, on any of its tabs. Without the
   // menu's window, only with the plugin's own panel.
   const steamMenu = useMemo(() => (win ? findMenu(hostWindow()) : null), [win]);
@@ -64,7 +68,7 @@ function OpenPip({ pip, settings }: { pip: PipController; settings: SettingsStor
     if (win.bounds) follow(win.bounds);
     requestAnimationFrame(() => { element.style.opacity = "1"; });
     return win.onBounds(follow);
-  }, [ready, shadow, state.hidden]);
+  }, [ready, shadow, hidden]);
 
   // Over Steam's menu or behind it, as the user prefers.
   useEffect(() => {
@@ -91,7 +95,7 @@ function OpenPip({ pip, settings }: { pip: PipController; settings: SettingsStor
       boxShadow: shadowFor(shadowStrength), opacity: 0,
       transition: "opacity 1.4s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.2s ease",
       }} />}
-      {touchControls && (menuOpen || panelVisible) && (
+      {touchControls && !state.controlling && (menuOpen || panelVisible) && (
         <Handles win={win} menu={menu === hostWindow() ? null : menu}
           menuView={menuOpen ? steamMenu!.view : null} limits={limits} onDragging={setDragging} onCommit={(b) => pip.commitBounds(b)}
           labels={{ move: t("pip.moveHandle"), resize: t("pip.resizeHandle") }} />

@@ -168,14 +168,14 @@ export function SectionTitle({ service, label, dot = false, marginTop = 0 }: { s
 
 // Search -------------------------------------------------------------------------
 
-export function SearchBar({ value, busy, placeholder, onChange, onSearch }: {
-  value: string; busy: boolean; placeholder: string; onChange: (value: string) => void; onSearch: (value: string) => void;
+export function SearchBar({ value, placeholder, onChange, onSearch }: {
+  value: string; placeholder: string; onChange: (value: string) => void; onSearch: (value: string) => void;
 }) {
   const [text, setText] = useState(value);
   const sending = useRef(false);
   useEffect(() => setText(value), [value]);
   const submit = () => {
-    if (sending.current || busy) return;
+    if (sending.current) return;
     sending.current = true;
     setTimeout(() => { sending.current = false; }, 350);
     onSearch(text);

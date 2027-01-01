@@ -149,6 +149,7 @@ _BOOTSTRAP = r"""(() => {
     const muted = Object.getOwnPropertyDescriptor(proto, 'muted');
     const own = new WeakMap();
     const known = new Set();
+    let last = null; // the last one started: one with no place in the page is found again when paused
     const state = el => {
         let s = own.get(el);
         if (!s) {
@@ -178,14 +179,14 @@ _BOOTSTRAP = r"""(() => {
         get() { return state(this).muted; },
         set(value) { state(this).muted = Boolean(value); sync(this); }});
     const play = proto.play;
-    proto.play = function (...args) { sync(this); return play.apply(this, args); };
+    proto.play = function (...args) { last = this; sync(this); return play.apply(this, args); };
     const onMedia = event => { if (event.target instanceof HTMLMediaElement) sync(event.target); };
     for (const type of ['loadstart', 'play', 'volumechange'])
         document.addEventListener(type, onMedia, true);
     const syncAll = () => {
         document.querySelectorAll('video, audio').forEach(el => known.add(el));
         for (const el of known) {
-            if (el.isConnected || !el.paused) sync(el); else known.delete(el);
+            if (el.isConnected || !el.paused || el === last) sync(el); else known.delete(el);
         }
     };
 
@@ -199,6 +200,7 @@ _BOOTSTRAP = r"""(() => {
         },
         setVolume(value) { master = value; silent = false; syncAll(); return true; },
         silence() { silent = true; syncAll(); return true; },
+        media() { return [...known]; },
     })});
 })()"""
 

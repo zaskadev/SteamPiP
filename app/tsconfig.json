@@ -1,0 +1,4 @@
+{ "extends": "../tsconfig.json",
+  "compilerOptions": { "types": ["node"], "allowImportingTsExtensions": true, "noEmit": false, "noUnusedParameters": false,
+    "rewriteRelativeImportExtensions": true, "baseUrl": ".", "ignoreDeprecations": "5.0" },
+  "include": ["src", "../src"] }

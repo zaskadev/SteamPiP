@@ -35,6 +35,6 @@ def service_for_url(url, preferred=None):
 
 
 def identity_of(service_id):
-    """'mobile' or 'steam'. Unknown and custom addresses get 'steam'."""
+    """'mobile', 'tv' or 'steam'. Unknown and custom addresses get 'steam'."""
     service = get_service(service_id)
     return service["identity"] if service else "steam"

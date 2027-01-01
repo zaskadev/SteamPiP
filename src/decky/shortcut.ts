@@ -1,10 +1,10 @@
 // Turning the menu shortcut on or off, from the settings screen.
 import { Router } from "@decky/ui";
-import { PLUGIN_NAME } from "../settings/decky.ts";
+import { PLUGIN_NAME } from "./name.ts";
+import { readQamPosition } from "../qam/editor.ts";
+import { refreshQam } from "../qam/refresh.ts";
+import { QAM_TAB_ID } from "../qam/tabId.ts";
 import type { SettingsStore } from "../settings/store.ts";
-import { QAM_TAB_ID } from "./access.ts";
-import { readQamPosition } from "./editor.ts";
-import { refreshQam } from "./refresh.ts";
 
 const DECKY_TAB = 999;
 const visibleToggle = (doc: Document) => [...doc.querySelectorAll<HTMLElement>('[data-pip-focus="settings-toggle-qam"]')]

@@ -2,7 +2,7 @@
 // Apple Music) have in common: how they are asked, their catalogue, and the
 // player's engine. The backend passes on what its player does (starts, pauses,
 // ends a song) as an event.
-import { addEventListener, call } from "@decky/api";
+import { addEventListener, call } from "../api.ts";
 import { currentTicket, player, positionNow, registerEngine, report, skip, type Collection, type Engine, type MusicServiceId, type Track } from "./playback.ts";
 
 type Answer<T> = T & { error?: string };
@@ -23,7 +23,7 @@ export const backendCatalog = (request: Request) => ({
   collection: (id: string) => request<{ tracks: Track[] }>("collection", id),
 });
 
-interface Note { kind: "loading" | "playing" | "paused" | "seek" | "ended" | "stopped" | "error"; uri?: string; position?: number; duration?: number }
+interface Note { kind: "loading" | "playing" | "paused" | "seek" | "ended" | "stopped" | "error"; uri?: string; position?: number; duration?: number; reason?: string }
 
 export function registerBackendEngine(service: MusicServiceId, request: Request, event: string) {
   // Whether the backend's player holds the current song (so stop and volume go to it).
@@ -37,10 +37,10 @@ export function registerBackendEngine(service: MusicServiceId, request: Request,
     const mine = (patch: Parameters<typeof report>[2]) => report(service, ticket, patch);
     switch (note.kind) {
       case "loading":
-        if (!state.loading) mine({ buffering: true });
+        if (!state.loading && !state.error) mine({ buffering: true });
         break;
       case "playing":
-        mine({ playing: true, loading: false, buffering: false, position: note.position ?? positionNow(),
+        mine({ playing: true, loading: false, buffering: false, error: "", position: note.position ?? positionNow(),
           ...(note.duration ? { duration: Math.round(note.duration) } : {}) });
         break;
       case "paused":
@@ -57,7 +57,7 @@ export function registerBackendEngine(service: MusicServiceId, request: Request,
         if (!state.loading) mine({ playing: false, buffering: false, position: positionNow() });
         break;
       case "error":
-        mine({ playing: false, loading: false, buffering: false, error: "music.playFailed" });
+        mine({ playing: false, loading: false, buffering: false, error: note.reason || "music.playFailed" });
         break;
     }
   });

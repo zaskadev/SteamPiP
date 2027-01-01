@@ -1,5 +1,5 @@
 // The music services' accounts, for their own screens and for the settings.
-import { call } from "@decky/api";
+import { call } from "../api.ts";
 import { Navigation } from "@decky/ui";
 import { googleLanguage } from "../i18n/index.ts";
 import { memory } from "./memory.ts";
@@ -7,29 +7,48 @@ import { currentRegion } from "./region.ts";
 import { applemusic, applemusicCatalog } from "./applemusic.ts";
 import { closePlayer, player, type MusicServiceId } from "./playback.ts";
 import { signInInBrowser } from "../steam/signIn.ts";
-import { spotify, spotifyCatalog } from "./spotify.ts";
+import { spotifyCatalog } from "./spotify.ts";
 import { youtubeCatalog, ytmusic } from "./youtube.ts";
 
 export const MEMORY_KEYS: Record<MusicServiceId, string> = { youtube: "yt", spotify: "sp", apple: "am" };
 
-export type SignIn = (refresh: () => void, failed: (error: unknown) => void) => void;
+// Between the browser closing and the account being ready there are a few seconds: the
+// screens say so meanwhile. Kept here because the menu is drawn anew when it opens again.
+const connecting = new Set<MusicServiceId>();
+const watchers = new Set<() => void>();
+export const connections = {
+  has: (service: MusicServiceId) => connecting.has(service),
+  subscribe(watcher: () => void) { watchers.add(watcher); return () => { watchers.delete(watcher); }; },
+};
+function connect(service: MusicServiceId, refresh: Refresh) {
+  const say = () => watchers.forEach((watcher) => watcher());
+  connecting.add(service);
+  say();
+  void CATALOGS[service].status().then((account) => { memory.set(MEMORY_KEYS[service] + ".account", account); }, () => {})
+    .then(refresh).catch(() => {}).finally(() => { connecting.delete(service); say(); });
+}
+
+/** What a screen does once the account is known; it says "connecting" until this ends. */
+type Refresh = () => void | Promise<void>;
+export type SignIn = (refresh: Refresh, failed: (error: unknown) => void) => void;
 const YOUTUBE_SIGN_IN = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F";
+const SPOTIFY_SIGN_IN = "https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F";
 
 export const SIGN_IN: Record<MusicServiceId, SignIn> = {
   youtube(refresh) {
     ytmusic<{ url: string }>("sign_in").then(
-      ({ url }) => signInInBrowser(url, "ytmusic_signed_in", refresh),
+      ({ url }) => signInInBrowser(url, "ytmusic_signed_in", () => connect("youtube", refresh)),
       () => Navigation.NavigateToExternalWeb(`${YOUTUBE_SIGN_IN}&hl=${googleLanguage(currentRegion().language)}`),
     );
   },
   spotify(refresh, failed) {
-    spotify<{ url?: string; done?: boolean }>("sign_in").then((answer) => {
-      if (answer.url) signInInBrowser(answer.url, "spotify_signed_in", refresh);
-      else refresh();
+    call<[string, string], { url?: string }>("account_sign_in", "spotify", SPOTIFY_SIGN_IN).then(({ url }) => {
+      if (url) signInInBrowser(url, "account_signed_in", () => connect("spotify", refresh));
+      else failed(new Error("no sign-in page"));
     }, failed);
   },
   apple(refresh, failed) {
-    applemusic<{ url: string }>("sign_in").then(({ url }) => signInInBrowser(url, "applemusic_signed_in", refresh), failed);
+    applemusic<{ url: string }>("sign_in").then(({ url }) => signInInBrowser(url, "applemusic_signed_in", () => connect("apple", refresh)), failed);
   },
 };
 

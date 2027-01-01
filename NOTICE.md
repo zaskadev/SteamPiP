@@ -49,16 +49,25 @@ By the SteamDeckHomebrew Team. GNU Lesser General Public License 2.1: `licenses/
 
 The Apple Music symbol belongs to Apple Inc. and is used only to identify its service. It is not covered by the GPL license of Steam PiP.
 
+#### Experimental ad blocker
+
+- **adblock-rust** 0.5.6, by Brave Software (https://github.com/brave/adblock-rust). Mozilla Public License 2.0: `licenses/MPL-2.0.txt`.
+- **python-adblock** 0.6.0, by Árni Dagur Guðmundsson (https://github.com/ArniDagur/python-adblock), the Python adapter for it; the Linux modules in `shared/brave/` come unchanged from its manylinux wheels on PyPI. MIT License: `licenses/python-adblock-MIT.txt`.
+- **EasyList** (https://easylist.to/), by The EasyList authors: `shared/easylist.txt`. GNU GPL v3 (see `LICENSE`).
+- **uAssets** (https://github.com/uBlockOrigin/uAssets), by the uBlock Origin contributors: the other files in `shared/filters/` whose name does not start with `brave-`. GNU GPL v3 (see `LICENSE`).
+- **Brave's lists** (https://github.com/brave/adblock-lists), by Brave Software and contributors: `shared/filters/brave-*.txt`. Mozilla Public License 2.0: `licenses/MPL-2.0.txt`.
+
+The lists are included unmodified; `shared/filters/sources.json` has the address of each one. While the ad blocker is on and in use, their new versions are downloaded from those same addresses once a day. Rules the engine cannot apply are skipped. None of these projects endorses Steam PiP.
+
 ### Not included: downloaded to the console when needed
 
 The plugin downloads these programs from their official releases and runs them as separate programs. They are not part of the Steam PiP download.
 
 | Program | Used for | License | Source |
 |:--|:--|:--|:--|
-| go-librespot | Spotify | GPL-3.0 | https://github.com/devgianlu/go-librespot |
 | yt-dlp | YouTube Music | Unlicense; its executable also contains components with other licenses, listed in its repository | https://github.com/yt-dlp/yt-dlp |
 | QuickJS-ng | YouTube Music | MIT | https://github.com/quickjs-ng/quickjs |
-| Google Chrome | Apple Music | Google's terms; installed from Flathub only if the user asks for it | https://flathub.org/apps/com.google.Chrome |
+| Google Chrome | Spotify and Apple Music | Google's terms; installed from Flathub only if the user asks for it | https://flathub.org/apps/com.google.Chrome |
 
 ### Provided by the system
 

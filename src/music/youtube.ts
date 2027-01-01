@@ -1,7 +1,7 @@
 // YouTube Music: catalogue from the plugin's backend (backend/ytmusic.py) and
 // the sound in one Audio element of Steam's own page, which keeps playing while
 // the menu is closed.
-import { call } from "@decky/api";
+import { call } from "../api.ts";
 import { currentTicket, player, registerEngine, report, skip, type Collection, type Engine, type Track } from "./playback.ts";
 
 type Answer<T> = T & { error?: string };
