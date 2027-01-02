@@ -9,7 +9,8 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { observePanelVisibility } from "./pip/panelVisibility.ts";
 import { createPipController } from "./pip/controller.ts";
 import { PipHost } from "./pip/PipHost.tsx";
-import { attachEntryFocus, onShown } from "./panel/focus.ts";
+import { attachEntryFocus } from "./panel/focus.ts";
+import { onShown } from "./panel/shown.ts";
 import { createBrowserTrip } from "./browser/trip.tsx";
 import { fit } from "./panel/fit.ts";
 import { Header } from "./panel/Header.tsx";
@@ -19,7 +20,7 @@ import { startLanguage, textNow, useText } from "./i18n/useText.ts";
 import type { Settings } from "./settings/schema.ts";
 import { settingsRoute } from "./settings/route.ts";
 import { host } from "./host.ts";
-import { checkUpdates, useUpdates } from "./settings/updates.ts";
+import { checkAtStart, checkUpdates, useUpdates } from "./settings/updates.ts";
 import { useSettings } from "./settings/useSettings.ts";
 import { closePositionEditor } from "./qam/editor.ts";
 import { SettingsScreen, sectionTitle } from "./settings/SettingsScreen.tsx";
@@ -124,7 +125,9 @@ export function start(): () => void {
   const stopLogos = pip.subscribe(completeLogo);
   const stopHost = host.started();
   void settings.start().catch((error) => console.error("[Steam PiP] settings could not load", error));
+  const stopUpdates = checkAtStart();
   return () => {
+    stopUpdates();
     stopLanguage();
     stopLogos();
     stopHost();

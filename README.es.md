@@ -242,7 +242,7 @@ Steam PiP lo crea y lo mantiene **Zaska** para la comunidad. Si tienes una mejor
 <summary>Créditos</summary>
 <br>
 
-Steam PiP es posible gracias a [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader), [yt-dlp](https://github.com/yt-dlp/yt-dlp) y [QuickJS-ng](https://github.com/quickjs-ng/quickjs). Algunos de sus iconos son de [Font Awesome Free](https://fontawesome.com), [Material Design Icons](https://github.com/google/material-design-icons), [Simple Icons](https://simpleicons.org) y [Feather](https://feathericons.com). Las licencias están en [NOTICE.md](NOTICE.md).
+Steam PiP es posible gracias a [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader). Algunos de sus iconos son de [Font Awesome Free](https://fontawesome.com), [Material Design Icons](https://github.com/google/material-design-icons), [Simple Icons](https://simpleicons.org) y [Feather](https://feathericons.com). Las licencias están en [NOTICE.md](NOTICE.md).
 
 </details>
 

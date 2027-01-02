@@ -1,5 +1,19 @@
 # Cambios
 
+## 1.1.1
+
+### Mejorado
+
+- **Nuevo sistema de reproducción de YouTube Music.** Se ha eliminado el uso de yt-dlp y QuickJS: ahora el propio navegador de Steam hace de reproductor interno. YouTube Music ya no depende de otros programas, que podían dejar de funcionar cuando YouTube cambiaba algo. El objetivo es que funcione a más gente, y además es más rápido y estable.
+- Sin cuenta o con una cuenta gratis, YouTube Music puede poner anuncios: el reproductor dice «Anuncio» y su tiempo. Tu sesión y tus ajustes se conservan.
+- **Aviso de cookies de Google, en el panel.** Si YouTube Music lo necesita, respondes ahí mismo y la canción sigue.
+- Steam PiP busca una versión nueva cada vez que se reinicia la consola, Steam o Decky, no solo una vez al día.
+- Las novedades salen en el idioma que tengas seleccionado.
+
+### Corregido
+
+- Las canciones que YouTube Music ha retirado parecían como las demás y daban error. Ahora salen atenuadas, igual que en su web, y la cola se las salta.
+
 ## 1.1.0
 
 ### Nuevo

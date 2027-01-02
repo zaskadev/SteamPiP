@@ -444,6 +444,16 @@ div:has(> .pip-header-settings-btn) {
 .pip-music-account-action[aria-disabled="true"] {cursor:wait;opacity:.8;}
 @container (max-width:260px) {.pip-music-account-inner {flex-wrap:wrap;}
     .pip-music-account-identity {flex-basis:100%;}.pip-music-account-action {margin-left:auto;}}
+.pip-cookies {border:1px solid rgba(255,255,255,.13);border-radius:16px;margin-bottom:12px;padding:12px;box-sizing:border-box;
+    background:linear-gradient(135deg,#ff000020,rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.16);}
+.pip-cookies-title {font-size:13.5px;font-weight:700;color:white;margin-bottom:4px;}
+.pip-cookies-text {font-size:11.5px;line-height:1.4;color:#bac5d1;margin-bottom:10px;}
+.pip-cookies-answers {display:flex;gap:8px;}
+.pip-cookies-btn {flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;min-height:34px;box-sizing:border-box;
+    border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:white;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;}
+.pip-cookies-more {width:fit-content;margin:8px auto 0;padding:4px 10px;border-radius:9px;color:#bac5d1;font-size:11px;text-decoration:underline;cursor:pointer;}
+:is(.pip-cookies-btn,.pip-cookies-more):is(.gpfocus,:focus,:focus-visible,[data-focused="true"],:hover) {
+    background:#fff !important;color:#18212b !important;border-color:#fff !important;outline:none !important;box-shadow:0 0 9px rgba(255,255,255,.55) !important;}
 
 
 /* ==========================================================================

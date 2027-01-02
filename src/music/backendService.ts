@@ -23,7 +23,7 @@ export const backendCatalog = (request: Request) => ({
   collection: (id: string) => request<{ tracks: Track[] }>("collection", id),
 });
 
-interface Note { kind: "loading" | "playing" | "paused" | "seek" | "ended" | "stopped" | "error"; uri?: string; position?: number; duration?: number; reason?: string }
+interface Note { kind: "loading" | "playing" | "paused" | "advert" | "seek" | "ended" | "stopped" | "error"; uri?: string; position?: number; duration?: number; paused?: boolean; reason?: string }
 
 export function registerBackendEngine(service: MusicServiceId, request: Request, event: string) {
   // Whether the backend's player holds the current song (so stop and volume go to it).
@@ -40,8 +40,11 @@ export function registerBackendEngine(service: MusicServiceId, request: Request,
         if (!state.loading && !state.error) mine({ buffering: true });
         break;
       case "playing":
-        mine({ playing: true, loading: false, buffering: false, error: "", position: note.position ?? positionNow(),
+        mine({ playing: true, loading: false, buffering: false, advert: false, error: "", position: note.position ?? positionNow(),
           ...(note.duration ? { duration: Math.round(note.duration) } : {}) });
+        break;
+      case "advert":
+        mine({ advert: true, playing: !note.paused, loading: false, buffering: false, error: "", position: note.position ?? 0, duration: note.duration ?? 0 });
         break;
       case "paused":
         // The song starts paused while its volume is set: that pause is not the user's.
@@ -57,7 +60,7 @@ export function registerBackendEngine(service: MusicServiceId, request: Request,
         if (!state.loading) mine({ playing: false, buffering: false, position: positionNow() });
         break;
       case "error":
-        mine({ playing: false, loading: false, buffering: false, error: note.reason || "music.playFailed" });
+        mine({ playing: false, loading: false, buffering: false, advert: false, error: note.reason || "music.playFailed" });
         break;
     }
   });
@@ -85,11 +88,11 @@ export function registerBackendEngine(service: MusicServiceId, request: Request,
       await request("play", track.id, player.get().volume);
     },
     async resume() {
-      const { track, volume } = player.get();
+      const { track, volume, advert } = player.get();
       if (!track) return;
       active = true;
       ticket = currentTicket();
-      await request("resume", track.id, volume, positionNow());
+      await request("resume", track.id, volume, advert ? 0 : positionNow());
     },
     pause() { if (active) void request("pause").catch(() => {}); },
     seek(seconds) { if (active) void request("seek", seconds).catch(() => {}); },

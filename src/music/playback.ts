@@ -4,7 +4,11 @@
 // report changes (play, pause, seek, end) and the screen projects the clock.
 
 export type MusicServiceId = "spotify" | "youtube" | "apple";
-export interface Track { id: string; name: string; artist: string; cover: string; duration: number }
+export interface Track {
+  id: string; name: string; artist: string; cover: string; duration: number;
+  /** The service still lists it, in grey, but nobody can play it. */
+  gone?: boolean;
+}
 export interface Collection { id: string; name: string; description: string; cover: string; kind: "album" | "playlist" | "liked" }
 
 export interface Playback {
@@ -21,6 +25,8 @@ export interface Playback {
   volume: number;
   shuffle: boolean;
   repeat: boolean;
+  /** An advert of the service is playing before the song: position and duration are the advert's. */
+  advert: boolean;
   error: string;
   closing: boolean;
 }
@@ -45,7 +51,7 @@ const savedVolume = () => {
 
 let state: Playback = {
   service: null, track: null, queue: [], playing: false, loading: false, buffering: false,
-  position: 0, at: 0, duration: 0, volume: savedVolume(), shuffle: false, repeat: false, error: "", closing: false,
+  position: 0, at: 0, duration: 0, volume: savedVolume(), shuffle: false, repeat: false, advert: false, error: "", closing: false,
 };
 const listeners = new Set<() => void>();
 const engines = new Map<MusicServiceId, Engine>();
@@ -95,12 +101,13 @@ export function neighbour(direction: 1 | -1, ended = false, random = Math.random
 
 export async function playTrack(service: MusicServiceId, track: Track, queue: Track[] = [], fresh = false) {
   const engine = engines.get(service);
-  if (!engine) return;
+  if (!engine || track.gone) return;
   const ticket = ++request;
   for (const [id, other] of engines) if (id !== service) other.stop();
-  const list = queue.length ? queue : state.service === service && state.queue.some((song) => song.id === track.id) ? state.queue : [track];
+  // As in the service itself, the songs that are gone stay in the list but never enter the queue.
+  const list = queue.length ? queue.filter((song) => !song.gone) : state.service === service && state.queue.some((song) => song.id === track.id) ? state.queue : [track];
   set({ service, track, queue: list, playing: false, loading: true, buffering: false, position: 0, at: 0,
-    duration: track.duration, error: "", closing: false });
+    duration: track.duration, advert: false, error: "", closing: false });
   try {
     await engine.play(track, fresh);
     if (ticket !== request) return;
@@ -116,21 +123,26 @@ export async function togglePlay() {
   if (!engine || !state.track || state.loading) return;
   if (state.playing) { engine.pause(); return; }
   for (const [id, other] of engines) if (id !== state.service) other.stop();
-  try { await engine.resume(); } catch { set({ playing: false, error: "music.playFailed" }); }
+  try { await engine.resume(); } catch (error) { set({ playing: false, error: error instanceof Error ? error.message : "music.playFailed" }); }
 }
 
-export function skip(direction: 1 | -1, ended = false) {
+/** ``tries``: songs that are gone are passed over, at most once round the queue. */
+export function skip(direction: 1 | -1, ended = false, tries = state.queue.length) {
   const service = state.service;
   const target = neighbour(direction, ended);
   if (!service) return;
   if (target === "restart") { seek(0); return; }
-  if (target) void playTrack(service, target, state.queue);
+  if (target) {
+    void playTrack(service, target, state.queue).then(() => {
+      if (state.error === "unavailable" && state.track === target && tries > 1) skip(direction, false, tries - 1);
+    });
+  }
   else if (ended) set({ playing: false, position: state.duration, at: Date.now() });
 }
 
 export function seek(seconds: number) {
   const engine = state.service ? engines.get(state.service) : null;
-  if (!engine || !state.track) return;
+  if (!engine || !state.track || state.advert) return;
   const target = Math.max(0, state.duration > 0 ? Math.min(state.duration, seconds) : seconds);
   engine.seek(target);
   set({ position: target, at: Date.now() });
@@ -154,7 +166,7 @@ export async function closePlayer(animation: number) {
   set({ closing: true, playing: false, loading: false });
   await new Promise((resolve) => setTimeout(resolve, animation));
   if (ticket !== request) return;
-  set({ service: null, track: null, queue: [], position: 0, at: 0, duration: 0, error: "", closing: false });
+  set({ service: null, track: null, queue: [], position: 0, at: 0, duration: 0, advert: false, error: "", closing: false });
 }
 
 /** For the plugin's unload. */

@@ -120,17 +120,3 @@ export function attachFocusKeeper(root: HTMLElement): () => void {
   observer.observe(root, { childList: true, subtree: true });
   return () => { events.forEach((name) => doc.removeEventListener(name, onFocus, true)); observer.disconnect(); };
 }
-
-/** Runs ``shown`` each time the panel comes on screen (it stays mounted while hidden). */
-export function onShown(root: HTMLElement, shown: () => void): () => void {
-  const view = root.ownerDocument.defaultView;
-  if (!view) return () => {};
-  let visible = false;
-  const observer = new view.ResizeObserver(() => {
-    const now = root.getBoundingClientRect().width > 0;
-    if (now && !visible) shown();
-    visible = now;
-  });
-  observer.observe(root);
-  return () => observer.disconnect();
-}

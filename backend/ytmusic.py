@@ -1,6 +1,6 @@
 # Steam PiP. SPDX-License-Identifier: GPL-3.0-only
-"""YouTube Music: catalogue through InnerTube (the web player's own API) and
-the audio address of each song through yt-dlp.
+"""YouTube Music: catalogue through InnerTube (the web player's own API). The
+songs are played by its own web page (ytmusic_player.py).
 
 There is no separate sign-in: Steam's browser and this plugin share one cookie
 store, so the Google session signed in there is the one used here. Cookies are
@@ -10,15 +10,13 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import json
-import os
 import re
 import time
 import urllib.parse
 
 from backend import signin
 from backend.region import Region
-from backend.tools import Tools, ssl_context
+from backend.tools import ssl_context
 
 API = "https://music.youtube.com/youtubei/v1"
 ORIGIN = "https://music.youtube.com"
@@ -34,9 +32,9 @@ SEARCH_ALBUMS = "EgWKAQIYAWoSEAUQCRAKEAMQEBAEEBUQERAO"
 SEARCH_PLAYLISTS = "EgeKAQQoAEABahIQBRAJEAoQAxAQEAQQFRAREA4%3D"
 COOKIE_LIFETIME = 600
 MAX_PAGES = 25
-STREAMS_KEPT = 100
-SYSTEM_PYTHON = "/usr/bin/python3"
 SIGNED_IN = "ytmusic_signed_in"
+COOKIES_ANSWERED = "ytmusic_cookies_answered"
+WHITE = {"color": {"r": 255, "g": 255, "b": 255, "a": 1}}
 # YouTube does not know every country, and refuses the ones it does not.
 FALLBACK_COUNTRY = "US"
 SIGN_IN_URL = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
@@ -109,13 +107,16 @@ def artist_of(cells: list) -> str:
 
 
 def track(row: dict) -> dict | None:
-    """A song row (musicResponsiveListItemRenderer)."""
+    """A song row (musicResponsiveListItemRenderer). ``gone``: YouTube shows it in grey and nobody can play it."""
+    gone = str(row.get("musicItemRendererDisplayPolicy", "")).endswith("GREY_OUT")
     cells = columns(row)
     if not cells or not cells[0]:
         return None
     name = cells[0][0].get("text", "").strip()
     ident = row.get("playlistItemData", {}).get("videoId") \
         or next((value.get("videoId") for value in walk(row, "watchEndpoint") if value.get("videoId")), "")
+    if name and gone and not ident:
+        ident = f"gone:{name}"  # some have lost even their address
     if not name or not ident:
         return None
     length = ""
@@ -124,9 +125,9 @@ def track(row: dict) -> dict | None:
     if not length:
         length = next((run.get("text", "") for cell in cells[1:] for run in cell
                        if seconds(run.get("text", ""))), "")
-    return {"id": ident, "name": name, "artist": artist_of(cells),
-            "cover": picture(row.get("thumbnail"), 120) or f"https://i.ytimg.com/vi/{ident}/hqdefault.jpg",
-            "duration": seconds(length)}
+    cover = picture(row.get("thumbnail"), 120) or ("" if ident.startswith("gone:") else f"https://i.ytimg.com/vi/{ident}/hqdefault.jpg")
+    return {"id": ident, "name": name, "artist": artist_of(cells), "cover": cover, "duration": seconds(length),
+            **({"gone": True} if gone else {})}
 
 
 def tracks(answer) -> list:
@@ -205,16 +206,19 @@ def account(answer: dict) -> dict:
 
 # The service ------------------------------------------------------------------
 
+async def white_notice(connection, url: str) -> None:
+    """Google's cookie notice brings no background of its own: Steam's browser would leave it black, with dark letters."""
+    if (urllib.parse.urlsplit(url).hostname or "").startswith("consent."):
+        await connection.call("Emulation.setDefaultBackgroundColorOverride", WHITE)
+
+
 class YouTubeMusic:
-    def __init__(self, settings_dir: str, logger=None, tools: Tools | None = None, emit=None):
+    def __init__(self, logger=None, emit=None):
         self.logger = logger
-        self.tools = tools or Tools(os.path.join(settings_dir, "tools"), logger)
-        self.cache_dir = os.path.join(settings_dir, "tools", "cache")
         self.cookies: dict = {}
         self.cookies_read = 0.0
         self.region = Region()
         self.country_refused = False
-        self.streams: dict = {}
         self.session = None
         self.emit = emit
         self.sign_in_task = None
@@ -237,14 +241,57 @@ class YouTubeMusic:
 
     async def _follow_sign_in(self, address: str, marker: str) -> None:
         try:
-            await signin.follow(marker, address, lambda _connection, events: self._until_signed_in(events))
+            await signin.follow(marker, address, self._until_signed_in)
         except asyncio.TimeoutError:
             pass
         except Exception as error:  # noqa: BLE001 - signing in still works, only the browser stays open
             if self.logger:
                 self.logger.warning(f"ytmusic sign-in not followed: {type(error).__name__}: {error}")
 
-    async def _until_signed_in(self, events: asyncio.Queue) -> bool:
+    async def cookie_notice(self) -> dict:
+        """Google's own notice, in full, in Steam's browser; the interface hears COOKIES_ANSWERED once it is answered."""
+        if self.sign_in_task is not None:
+            self.sign_in_task.cancel()
+        marker, address = signin.new_marker(), f"{ORIGIN}/?hl={self.region.google}"
+        self.sign_in_task = asyncio.get_running_loop().create_task(self._follow_notice(address, marker))
+        return {"url": signin.start_page(address, marker)}
+
+    async def _follow_notice(self, address: str, marker: str) -> None:
+        async def finish(_found) -> None:
+            if self.emit:
+                await self.emit(COOKIES_ANSWERED, {})
+        try:
+            await signin.follow(marker, address, self._until_answered, finish)
+        except asyncio.TimeoutError:
+            pass
+        except Exception as error:  # noqa: BLE001 - it can still be answered, only the browser stays open
+            if self.logger:
+                self.logger.warning(f"ytmusic cookie notice not followed: {type(error).__name__}: {error}")
+
+    @staticmethod
+    async def _until_answered(connection, events: asyncio.Queue) -> bool:
+        """Once answered (or after signing in from there) Google goes on to YouTube Music."""
+        arrived = noticed = False
+        while True:
+            event = await events.get()
+            method = event.get("method")
+            if method == "@closed":
+                return False
+            if method == "Page.frameNavigated":
+                frame = event.get("params", {}).get("frame", {})
+                if frame.get("parentId"):
+                    continue
+                host = urllib.parse.urlsplit(str(frame.get("url", ""))).hostname or ""
+                arrived = host == urllib.parse.urlsplit(ORIGIN).hostname
+                if arrived and noticed:
+                    return True
+                if host.startswith("consent."):
+                    noticed = True
+                await white_notice(connection, str(frame.get("url", "")))
+            elif method == "Page.loadEventFired" and arrived:
+                return True  # there was nothing to answer
+
+    async def _until_signed_in(self, connection, events: asyncio.Queue) -> bool:
         """Google ends on YouTube Music: each time that page loads, look for the session."""
         arrived = False
         while True:
@@ -257,6 +304,7 @@ class YouTubeMusic:
                 if frame.get("parentId"):
                     continue
                 arrived = str(frame.get("url", "")).startswith(ORIGIN + "/")
+                await white_notice(connection, str(frame.get("url", "")))
             elif method != "Page.loadEventFired":
                 continue
             if not arrived:
@@ -402,56 +450,3 @@ class YouTubeMusic:
                 song["artist"] = artist
                 song["cover"] = cover or song["cover"]
         return {"tracks": found}
-
-    # Audio -------------------------------------------------------------------
-
-    async def _ytdlp(self, video: str, javascript: bool) -> str | None:
-        program = await self.tools.ensure("yt-dlp")
-        command = [SYSTEM_PYTHON if os.path.exists(SYSTEM_PYTHON) else "python3", program,
-                   "--no-warnings", "--no-playlist", "--no-config", "--cache-dir", self.cache_dir,
-                   "-g", "-f", "bestaudio/best"]
-        if javascript:
-            command += ["--js-runtimes", "quickjs:" + await self.tools.ensure("qjs")]
-        else:
-            command += ["--no-js-runtimes"]
-        command.append(f"https://www.youtube.com/watch?v={video}")
-        # Decky's own Python libraries must not leak into the system Python.
-        environment = {key: value for key, value in os.environ.items()
-                       if key not in ("LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME") and not key.startswith("_PYI_")}
-        process = await asyncio.create_subprocess_exec(*command, env=environment, stdout=asyncio.subprocess.PIPE,
-                                                       stderr=asyncio.subprocess.PIPE)
-        try:
-            output, errors = await asyncio.wait_for(process.communicate(), 40 if javascript else 20)
-        except asyncio.TimeoutError:
-            process.kill()
-            await process.wait()
-            return None
-        address = output.decode(errors="replace").strip().splitlines()[0:1]
-        if process.returncode == 0 and address and address[0].startswith("https://"):
-            return address[0]
-        if self.logger:
-            self.logger.warning(f"yt-dlp failed ({'js' if javascript else 'fast'}): {errors.decode(errors='replace')[-300:]}")
-        return None
-
-    async def stream(self, video: str, fresh: bool = False) -> dict:
-        if not video or not all(c.isalnum() or c in "-_" for c in video):
-            return {"error": "bad song"}
-        kept = self.streams.get(video)
-        if kept and not fresh and time.time() < kept[1]:
-            return {"url": kept[0]}
-        # Google refuses some of the quick way's addresses, and asking again the same way often gives another
-        # that it refuses too: the second time starts with the slower way, whose addresses it takes.
-        address = await self._ytdlp(video, fresh) or await self._ytdlp(video, not fresh)
-        if not address:
-            return {"error": "no audio"}
-        expires = time.time() + 3600
-        try:
-            expires = min(float(urllib.parse.parse_qs(urllib.parse.urlparse(address).query)["expire"][0]) - 600,
-                          time.time() + 4 * 3600)
-        except (KeyError, ValueError, IndexError):
-            pass
-        self.streams[video] = (address, expires)
-        while len(self.streams) > STREAMS_KEPT:
-            self.streams.pop(next(iter(self.streams)))
-        asyncio.get_running_loop().create_task(self.tools.renew("yt-dlp"))
-        return {"url": address}

@@ -8,14 +8,15 @@ import type { MessageKey } from "../i18n/messages.ts";
 import { useText } from "../i18n/useText.ts";
 import { NavBackIcon, SpeakerIcon } from "../panel/icons.tsx";
 import { fit, LIST_HEIGHT } from "../panel/fit.ts";
-import { onShown } from "../panel/focus.ts";
+import { takeFocus } from "../panel/focus.ts";
+import { onShown } from "../panel/shown.ts";
 import {
   BackPill, CardFrame, CollectionGrid, MUSIC_SERVICES, Message, Pills, SearchBar, SectionTitle, SmartSpinner, SyncIcon, TrackRow, Waiting,
   musicService, type MusicService,
 } from "./parts.tsx";
 import { Player } from "./Player.tsx";
 import { player, playTrack, type Collection, type MusicServiceId, type Track } from "./playback.ts";
-import { youtubeCatalog } from "./youtube.ts";
+import { answerCookies, openCookieNotice, youtubeCatalog } from "./youtube.ts";
 import { spotifyCatalog } from "./spotify.ts";
 import { applemusicCatalog } from "./applemusic.ts";
 import { installChrome, useChrome } from "./chrome.ts";
@@ -198,7 +199,7 @@ const APPLE: Definition = {
 };
 
 /** Why a song did not play, when the service says it. */
-const PLAY_ERRORS: Record<string, MessageKey> = { subscription: "music.needsSubscription", premium: "music.needsPremium" };
+const PLAY_ERRORS: Record<string, MessageKey> = { subscription: "music.needsSubscription", premium: "music.needsPremium", unavailable: "music.unavailable" };
 
 interface Results { tracks: Track[]; more: string | null; albums: Collection[]; playlists: Collection[] }
 interface Opened { collection: Collection; tracks: Track[] | null; error: boolean }
@@ -236,7 +237,7 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
   // The account is checked each time the screen appears.
   useEffect(() => {
     checkAccount();
-    return root.current ? onShown(root.current, checkAccount) : undefined;
+    return root.current ? onShown(root.current, recheck) : undefined;
   }, []);
 
   const loadLibrary = (force = false) => {
@@ -409,7 +410,7 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
         <div role="alert" style={{ color: "#ff6b81", fontSize: 11, margin: "0 0 10px", textAlign: "center" }}>{t("settings.signInFailed")}</div>
       ) : null}
       <Player service={service} t={t} />
-      {state.service === service.id && state.error ? (
+      {state.service === service.id && state.error === "consent" ? <CookieNotice t={t} /> : state.service === service.id && state.error ? (
         <div role="alert" style={{ color: "#ff6b81", fontSize: 11, margin: "0 0 10px", textAlign: "center" }}>{t(PLAY_ERRORS[state.error] ?? "music.playFailed", { service: service.title })}</div>
       ) : null}
       <Pills value={tab} color={service.color} onSelect={(next) => (next === "library" ? openLibrary() : setTab(next))}
@@ -420,6 +421,31 @@ function ServiceMusic({ service, t, memoryKey, catalog, needsAccount, lockedText
           ? searchOpened ? openedView(searchOpened, t("music.backToSearch"), () => setSearchOpened(null), true) : searchView()
           : libraryOpened ? openedView(libraryOpened, t("music.backToLibrary"), () => setLibraryOpened(null), false) : libraryView()}
       </CardFrame>
+    </div>
+  );
+}
+
+/** Google's cookie notice, answered here: both answers let the music play. */
+function CookieNotice({ t }: { t: T }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { root.current?.scrollIntoView({ block: "nearest" }); }, []);
+  const answer = (accept: boolean) => {
+    // This notice goes away: the gamepad stays on the player.
+    takeFocus(root.current?.ownerDocument.querySelector<HTMLElement>(".pip-miniplayer-card .pip-music-hero-play-btn"));
+    answerCookies(accept);
+  };
+  const button = (label: MessageKey, press: () => void, className = "pip-cookies-btn") => (
+    <Focusable className={className} onActivate={press} onOKButton={press} {...({ onClick: press, role: "button" } as object)}>{t(label)}</Focusable>
+  );
+  return (
+    <div ref={root} className="pip-cookies" role="alert">
+      <div className="pip-cookies-title">{t("music.cookies")}</div>
+      <div className="pip-cookies-text">{t("music.cookiesText")}</div>
+      <Focusable className="pip-cookies-answers" flow-children="row">
+        {button("music.cookiesReject", () => answer(false))}
+        {button("music.cookiesAccept", () => answer(true))}
+      </Focusable>
+      {button("music.cookiesMore", openCookieNotice, "pip-cookies-more")}
     </div>
   );
 }

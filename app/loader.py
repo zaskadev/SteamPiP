@@ -6,7 +6,6 @@ import asyncio
 import json
 import logging
 import os
-import platform
 import signal
 import sys
 
@@ -23,13 +22,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 
 import aiohttp  # noqa: E402
 import update  # noqa: E402
-from backend import tools  # noqa: E402
 from backend.cdp import CdpConnection, CdpError, list_pages  # noqa: E402
 from backend.service import Service  # noqa: E402
 
 log = logging.getLogger("steam-pip")
-if platform.machine() == "aarch64":  # the shared code only knows the x86-64 downloads
-    tools.TOOLS.update({"qjs": ("quickjs-ng/quickjs", "qjs-linux-aarch64")})
 FLAG = "~/.steam/steam/.cef-enable-remote-debugging"
 CHECK = 5  # seconds between looks at our own interface
 # The same plugin, loaded by Decky: two of them would fight over the window.

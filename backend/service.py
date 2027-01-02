@@ -23,17 +23,15 @@ from .chrome import Chrome
 from .signin import AccountSignIn
 from .updates import Updates
 from . import spotify
-from .tools import Tools
 from .ytmusic import YouTubeMusic
+from .ytmusic_player import NeedsConsent, Unavailable, YouTubePlayer
 
 
-def forget_librespot(folder: str) -> None:
-    """Before version 1.1.0 go-librespot played Spotify: its program and its own session are of no use now."""
-    shutil.rmtree(os.path.join(folder, "spotify"), ignore_errors=True)
-    try:
-        os.remove(os.path.join(folder, "tools", "go-librespot"))
-    except OSError:
-        pass
+def forget_old_programs(folder: str) -> None:
+    """What earlier versions downloaded is of no use now: go-librespot and its own session (Spotify, before
+    1.1.0), yt-dlp and QuickJS (YouTube Music, before 1.1.1)."""
+    for name in ("spotify", "tools"):
+        shutil.rmtree(os.path.join(folder, name), ignore_errors=True)
 
 
 class Service:
@@ -55,10 +53,11 @@ class Service:
         self.filter_store = ListStore(folder, logger)
         self.pip.filter_store = self.browser.filter_store = self.filter_store
         self.logos = logos.Logos(folder)
-        tools = Tools(os.path.join(folder, "tools"), logger)
-        self.music_youtube = YouTubeMusic(folder, logger, tools, emit)
+        self.music_youtube = YouTubeMusic(logger, emit)
+        self.youtube_player = YouTubePlayer(self.music_youtube._session, logger, emit,
+                                            lambda: (self.settings.load() or {}).get("adBlockEnabled") is not False)
         self.music_spotify = spotify.Spotify(logger, emit)
-        forget_librespot(folder)
+        forget_old_programs(folder)
         self.music_apple = applemusic.AppleMusic(folder, logger, emit)
         self.account_sign_ins = AccountSignIn(logger, emit)
         self.google_chrome = Chrome(logger, emit, self._release_chrome)
@@ -88,6 +87,7 @@ class Service:
     async def save_settings(self, settings):
         try:
             self.settings.save(settings)
+            await self.youtube_player.set_block_ads(settings.get("adBlockEnabled") is not False)
             return {"ok": True}
         except (OSError, ValueError) as error:
             self._logger.warning("Could not save settings: %s", error)
@@ -100,16 +100,23 @@ class Service:
             service.set_region(region)
         return {"ok": True}
 
-    # YouTube Music (see backend/ytmusic.py). Errors reach the interface as {"error"}.
+    # YouTube Music (see backend/ytmusic.py and, for its sound, backend/ytmusic_player.py). Errors reach the interface as {"error"}.
     async def ytmusic(self, action, *args):
-        service = self.music_youtube
-        actions = {"status": service.status, "sign_in": service.sign_in, "search": service.search, "more": service.search_more,
+        service, sound = self.music_youtube, self.youtube_player
+        actions = {"status": service.status, "sign_in": service.sign_in, "cookie_notice": service.cookie_notice,
+                   "search": service.search, "more": service.search_more,
                    "library": service.library, "featured": service.featured,
-                   "collection": service.collection, "stream": service.stream}
+                   "collection": service.collection, "play": sound.play, "resume": sound.resume, "pause": sound.pause,
+                   "seek": sound.seek, "volume": sound.volume, "stop": sound.stop}
         if action not in actions:
             return {"error": "unknown action"}
         try:
             return await actions[action](*args)
+        except NeedsConsent:
+            return {"error": "consent"}
+        except Unavailable:
+            self._logger.info("ytmusic: YouTube does not have that song any more")
+            return {"error": "unavailable"}
         except Exception as error:  # noqa: BLE001 - offline, YouTube changed, Steam unreachable
             self._logger.warning(f"ytmusic {action} failed: {type(error).__name__}: {error}")
             return {"error": "failed"}
@@ -168,8 +175,8 @@ class Service:
         actions = {"status": self.google_chrome.status, "install": self.google_chrome.install, "uninstall": self.google_chrome.uninstall}
         return await actions[action]() if action in actions else {"error": "unknown action"}
 
-    async def updates_check(self, force=False):
-        return await self.updates.check(bool(force))
+    async def updates_check(self, force=False, started=False):
+        return await self.updates.check(bool(force), bool(started))
 
     async def updates_ignore(self, version):
         return await self.updates.ignore(str(version))

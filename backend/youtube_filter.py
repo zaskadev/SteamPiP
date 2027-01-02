@@ -1,7 +1,7 @@
 # Steam PiP. SPDX-License-Identifier: GPL-3.0-only
 """Filter YouTube player responses and collapse dedicated advertising surfaces."""
-INSTALL = r"""(() => {
-    if (!['www.youtube.com','youtube.com','m.youtube.com'].includes(location.hostname)
+_SCRIPT = r"""(() => {
+    if (!__HOSTS__.includes(location.hostname)
         || window !== window.top || window.__pipYTFilter) return;
     const keys = ['adPlacements','playerAds','adSlots','adBreakHeartbeatParams'];
     const stats = {responses:0, filtered:0, placements:0, slots:0, ads:0};
@@ -84,4 +84,7 @@ INSTALL = r"""(() => {
         delete window.__pipYTFilter;
     }}});
 })()"""
+INSTALL = _SCRIPT.replace("__HOSTS__", "['www.youtube.com','youtube.com','m.youtube.com']")
+# For the hidden page that plays the music (see ytmusic_player.py).
+INSTALL_MUSIC = _SCRIPT.replace("__HOSTS__", "['music.youtube.com']")
 STOP = "void window.__pipYTFilter?.stop?.()"

@@ -3,8 +3,9 @@
 every release carries both packages, and the one that has not changed is the same file as before:
 each program hears only of the releases where its own package is new.
 
-Asked only when the panel opens, and GitHub at most once a day (or when the
-user asks). Nothing is installed here: the interface asks for it (src/host.ts).
+GitHub is asked every time the interface starts (the console, Steam or Decky has
+restarted), at most once a day when the panel opens, and when the user asks.
+Nothing is installed here: the interface asks for it (src/host.ts).
 """
 from __future__ import annotations
 
@@ -17,6 +18,9 @@ import time
 from backend.tools import ssl_context
 
 DAY = 86400
+SOON = 900  # the last time GitHub did not answer: the panel does not wait a whole day
+STARTS = 60  # GitHub takes 60 questions an hour from one address: a restart after another does not count
+NOTES = 60000  # the notes in every language come after a long gap (see src/settings/releaseNotes.ts)
 _VERSION = re.compile(r"v?(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?")
 
 
@@ -54,7 +58,7 @@ def newest(releases: list, current: str, source: tuple):
     address = f"https://github.com/{repository}/releases/download/{tag}/{package}"
     if asset.get("browser_download_url") != address:
         raise ValueError("release without a verified package")
-    return {"version": tag.removeprefix("v"), "notes": str(release.get("body") or "")[:12000], "artifact": address, "hash": digest[7:]}
+    return {"version": tag.removeprefix("v"), "notes": str(release.get("body") or "")[:NOTES], "artifact": address, "hash": digest[7:]}
 
 
 class Updates:
@@ -105,13 +109,20 @@ class Updates:
                     raise ConnectionError(f"GitHub answered {response.status}")
                 return await response.json()
 
-    async def check(self, force: bool = False) -> dict:
+    @staticmethod
+    def _due(state: dict, now: float, started: bool) -> bool:
+        failed = state.get("error") == "failed"
+        wait = (0 if failed else STARTS) if started else (SOON if failed else DAY)
+        return not 0 <= now - state.get("checked", 0) < wait
+
+    async def check(self, force: bool = False, started: bool = False) -> dict:
+        """``started``: the interface has just started."""
         async with self.lock:
             state = self._load()
             if state.get("current") != self.current:  # installed another version: start again
                 state = {"current": self.current}
             now = time.time()
-            if force or not 0 <= now - state.get("checked", 0) < DAY:
+            if force or self._due(state, now, started):
                 try:
                     state["release"] = newest(await self._fetch(), self.current, self.source)
                     state.pop("error", None)

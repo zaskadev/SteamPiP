@@ -214,15 +214,15 @@ export function TrackRow({ service, track, active, playing, loading, loadingText
   service: MusicService; track: Track; active: boolean; playing: boolean; loading: boolean; loadingText: string; onPress: () => void;
 }) {
   const Icon = service.icon;
-  const press = () => { if (!loading) onPress(); };
-  const cover = track.cover || (service.id === "youtube" && track.id ? `https://i.ytimg.com/vi/${track.id}/hqdefault.jpg` : "");
+  const press = () => { if (!loading && !track.gone) onPress(); };
+  const cover = track.cover || (service.id === "youtube" && track.id && !track.gone ? `https://i.ytimg.com/vi/${track.id}/hqdefault.jpg` : "");
   return (
-    <Focusable className={`pip-track-item pip-${service.key}-track-item`} onActivate={press} onOKButton={press} {...({ onClick: press } as object)}
+    <Focusable className={`pip-track-item pip-${service.key}-track-item`} onActivate={press} onOKButton={press} {...({ onClick: press, "aria-disabled": track.gone } as object)}
       style={{
-        display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 10,
+        display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 10, opacity: track.gone ? 0.6 : 1,
         background: active ? `rgba(${service.rgb}, 0.20)` : loading ? `rgba(${service.rgb}, 0.08)` : "transparent",
         border: active ? `1px solid ${service.color}` : loading ? `1px dashed ${service.color}` : "1px solid transparent",
-        cursor: loading ? "wait" : "pointer", marginBottom: 4, transition: "all 0.15s ease", boxSizing: "border-box", width: "100%",
+        cursor: track.gone ? "default" : loading ? "wait" : "pointer", marginBottom: 4, transition: "all 0.15s ease", boxSizing: "border-box", width: "100%",
       }}>
       <div style={{
         position: "relative", width: 44, height: 44, minWidth: 44, minHeight: 44, borderRadius: 8, overflow: "hidden", background: "#1c2128",

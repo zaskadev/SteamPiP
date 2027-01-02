@@ -12,7 +12,7 @@ import {
 
 export const PLAYER_CLOSE_MS = 280;
 type Text = (key: "music.close" | "music.shuffle" | "music.previous" | "music.next" | "music.repeat" | "music.play" | "music.pause"
-  | "music.adjustTime" | "music.adjustVolume" | "panel.confirm" | "settings.cancel" | "panel.exit" | "music.untitled" | "music.unknown") => string;
+  | "music.adjustTime" | "music.adjustVolume" | "panel.confirm" | "settings.cancel" | "panel.exit" | "music.untitled" | "music.unknown" | "pip.advert") => string;
 type Pad = { detail?: { button?: number } };
 
 const isLeft = (button?: number) => button === 11 || button === GamepadButton.DIR_LEFT;
@@ -77,7 +77,7 @@ export function Player({ service, t }: { service: MusicService; t: Text }) {
   const quietClicks = useRef(0);
   const playing = useRef(false);
 
-  // A new song ends any adjustment that was under way.
+  // A new song, or an advert, ends any adjustment that was under way.
   useEffect(() => {
     manual.current = { active: false, changed: false };
     target.current = null;
@@ -85,11 +85,12 @@ export function Player({ service, t }: { service: MusicService; t: Text }) {
     pointer.current = null;
     setPreview(null);
     setTimeActive(false);
-  }, [state.track?.id]);
+  }, [state.track?.id, state.advert]);
 
   if (!mine || !state.track) return null;
   const track = state.track;
   const closing = state.closing;
+  const advert = state.advert; // its time is shown, but it cannot be moved
   const duration = state.duration || 0;
   const position = preview ?? positionNow(state);
   const volume = Math.max(0, Math.min(100, Math.round(state.volume)));
@@ -101,6 +102,7 @@ export function Player({ service, t }: { service: MusicService; t: Text }) {
   const finish = () => { const value = target.current; target.current = null; setPreview(null); if (value !== null) seek(value); };
   const cancelTime = () => { manual.current = { active: false, changed: false }; target.current = null; setPreview(null); setTimeActive(false); };
   const toggleTime = () => {
+    if (advert) return;
     if (manual.current.active) {
       if (manual.current.changed) finish(); else { target.current = null; setPreview(null); }
       manual.current = { active: false, changed: false };
@@ -156,8 +158,8 @@ export function Player({ service, t }: { service: MusicService; t: Text }) {
               <div style={{ color: "#ffffff", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: "18px", letterSpacing: "-0.2px" }}>
                 {track.name || t("music.untitled")}
               </div>
-              <div style={{ color: service.sub, fontSize: 11.5, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
-                {track.artist || t("music.unknown")}
+              <div role={advert ? "status" : undefined} style={{ color: advert ? "#ffffff" : service.sub, fontSize: 11.5, fontWeight: advert ? 700 : 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
+                {advert ? t("pip.advert") : track.artist || t("music.unknown")}
               </div>
             </div>
             <Focusable className="pip-player-close-btn" {...({ focusClassName: "pip-player-close-focused", focusable: !closing, title: t("music.close"), "aria-label": t("music.close"), onOKActionDescription: t("music.close"), onClick: close } as object)}
@@ -239,6 +241,7 @@ export function Player({ service, t }: { service: MusicService; t: Text }) {
                 onPointerDown: (event: PointerEvent) => {
                   const element = event.currentTarget as HTMLElement;
                   cancelTime();
+                  if (advert) return;
                   pointer.current = event.pointerId;
                   element.setPointerCapture?.(event.pointerId);
                   setTimeActive(true);
@@ -265,7 +268,7 @@ export function Player({ service, t }: { service: MusicService; t: Text }) {
                   if (element.hasPointerCapture?.(event.pointerId)) element.releasePointerCapture(event.pointerId);
                 },
                 onClick: (event: MouseEvent) => {
-                  if (event.detail === 0 || Date.now() < quietClicks.current) return;
+                  if (advert || event.detail === 0 || Date.now() < quietClicks.current) return;
                   dragTime(event.clientX, event.currentTarget as HTMLElement);
                   finish();
                   setTimeActive(false);

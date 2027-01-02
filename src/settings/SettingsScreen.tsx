@@ -21,10 +21,11 @@ import { MAX_SITES } from "../sites.ts";
 import { SiteIcon } from "../panel/SiteIcon.tsx";
 import type { BrowserTrip } from "../browser/trip.tsx";
 import { addCurrentSite, editSite } from "../panel/SiteModal.tsx";
-import { attachEntryFocus, attachFocusKeeper, attachReveal, onShown, takeFocus } from "../panel/focus.ts";
+import { attachEntryFocus, attachFocusKeeper, attachReveal, takeFocus } from "../panel/focus.ts";
+import { onShown } from "../panel/shown.ts";
 import { panelStyles } from "../panel/styles.ts";
 import { googleLanguage } from "../i18n/index.ts";
-import { useText } from "../i18n/useText.ts";
+import { languageNow, useText } from "../i18n/useText.ts";
 import { currentRegion } from "../music/region.ts";
 import type { MessageKey } from "../i18n/messages.ts";
 import { notesToShow } from "./releaseNotes.ts";
@@ -629,7 +630,7 @@ function Accounts({ t }: { t: Text }) {
   );
 }
 
-function Updates({ t }: { t: Text }) {
+function Updates({ settings, t }: { settings: SettingsStore; t: Text }) {
   const status = useUpdates();
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState(false);
@@ -672,7 +673,7 @@ function Updates({ t }: { t: Text }) {
         <>
           <div className="pip-settings-group">
             <h3>{t("updates.whatsNew")}</h3>
-            <div className="pip-settings-card pip-updates-notes"><Notes text={notesToShow(release.notes) || t("updates.defaultNotes")} /></div>
+            <div className="pip-settings-card pip-updates-notes"><Notes text={notesToShow(release.notes, languageNow(settings)) || t("updates.defaultNotes")} /></div>
           </div>
           {button("install", asked ? t("updates.confirmOpen") : t("updates.install"), async () => {
             try { await host.installUpdate(release); } catch { setMessage(t("updates.noInstaller")); return; }
@@ -763,7 +764,7 @@ export function SettingsScreen({ settings, trip }: { settings: SettingsStore; tr
         {route === "general" ? <General settings={settings} t={t} />
           : route === "services" ? <Services settings={settings} trip={trip} t={t} />
             : route === "accounts" ? <Accounts t={t} />
-              : route === "updates" ? <Updates t={t} /> : <Menu t={t} />}
+              : route === "updates" ? <Updates settings={settings} t={t} /> : <Menu t={t} />}
       </div>
     </Focusable>
   );

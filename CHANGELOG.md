@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.1
+
+### Improved
+
+- **New playback system for YouTube Music.** yt-dlp and QuickJS are gone: Steam's own browser is now the internal player. YouTube Music no longer depends on other programs, which could stop working when YouTube changed something. The aim is for it to work for more people, and it is also faster and more stable.
+- With a free account, or without one, YouTube Music may play ads: the player shows "Ad" and its time. Your session and your settings are kept.
+- **Google's cookie notice, in the panel.** If YouTube Music needs it, you answer right there and the song goes on.
+- Steam PiP looks for a new version every time the console, Steam or Decky restarts, not only once a day.
+- What's new is shown in the language you have selected.
+
+### Fixed
+
+- Songs that YouTube Music has removed looked like the others and gave an error. Now they are dimmed, as on its website, and the queue skips them.
+
 ## 1.1.0
 
 ### New

@@ -61,12 +61,10 @@ The lists are included unmodified; `shared/filters/sources.json` has the address
 
 ### Not included: downloaded to the console when needed
 
-The plugin downloads these programs from their official releases and runs them as separate programs. They are not part of the Steam PiP download.
+The plugin runs this program as a separate one. It is not part of the Steam PiP download.
 
 | Program | Used for | License | Source |
 |:--|:--|:--|:--|
-| yt-dlp | YouTube Music | Unlicense; its executable also contains components with other licenses, listed in its repository | https://github.com/yt-dlp/yt-dlp |
-| QuickJS-ng | YouTube Music | MIT | https://github.com/quickjs-ng/quickjs |
 | Google Chrome | Spotify and Apple Music | Google's terms; installed from Flathub only if the user asks for it | https://flathub.org/apps/com.google.Chrome |
 
 ### Provided by the system
