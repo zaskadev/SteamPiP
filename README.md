@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="#requirements"><img src="https://github.com/user-attachments/assets/fb66d484-e2c3-4952-b2ce-d570c84574ab" alt="For SteamOS, CachyOS and Bazzite" height="18"></a>
-  <a href="https://decky.xyz"><img src="https://github.com/user-attachments/assets/74f349cf-d6c4-4b64-87a1-074921d908f0" alt="Decky Loader plugin" height="18"></a>
+  <a href="#installation"><img src="https://github.com/user-attachments/assets/32e0763d-64a9-4c54-a08f-92ac9a9a0c31" alt="Decky plugin and app" height="18"></a>
   <img src="https://github.com/user-attachments/assets/955b6962-3f2f-4beb-aa07-f6d190887979" alt="In Spanish, English, German, French and Portuguese" height="18">
   <a href="LICENSE"><img src="https://github.com/user-attachments/assets/0af2586e-9ffe-44bf-a632-945cfcdf860a" alt="GPL-3.0 license" height="18"></a>
 </p>
@@ -128,7 +128,7 @@ Steam PiP adapts websites like YouTube and Twitch so they look right and are eas
 <h3><img src="https://github.com/user-attachments/assets/b166a025-9ba0-40ca-b90b-8f00f42b4ba9" alt="What you need" width="100%"></h3>
 
 - **SteamOS, CachyOS or Bazzite.** It works in Gaming Mode and in Big Picture mode.
-- **[Decky Loader](https://decky.xyz)** only if you choose that version. The other one is for SteamOS and doesn't need it. Use one of them, not both at once.
+- **[Decky Loader](https://decky.xyz)** only if you choose that version. The app doesn't need it. Use one of them, not both at once.
 - **An internet connection.**
 
 <br>
